@@ -466,6 +466,8 @@
           "速度 / mm/min": [ "速度 / mm/min", "Speed / mm/min" ],
           "功率 / %": [ "功率 / %", "Power / %" ],
           "下載": [ "下載", "Download" ],
+          "輸出檔名（最長 24 碼英數）": [ "輸出檔名（最長 24 碼英數）", "Output filename (max 24 chars)" ],
+          "SD 儲存檔名（最長 40 碼，支援 _X_Y 位移）": [ "SD 儲存檔名（最長 40 碼，支援 _X_Y 位移）", "SD filename (max 40 chars, supports _X_Y offset)" ],
           "上傳至 SD 卡": [ "上傳至 SD 卡", "Upload to SD" ],
           "設計工具": [ "設計工具", "Design tools" ],
           "收合工具面板": [ "收合工具面板", "Collapse tools" ],
@@ -2770,6 +2772,10 @@
             if (!bounds) throw Error("畫布沒有可輸出的非白色內容。");
             const dithered = bits === 1 ? dither1Bit(image, bounds, threshold) : null;
             const encoded = encodeBmp(image, bounds, bits, threshold, composite.pxPerMm, dithered);
+            const rawOffX = (bounds.minX + bounds.width / 2) / composite.pxPerMm - machine.width / 2;
+            const rawOffY = machine.height / 2 - (bounds.minY + bounds.height / 2) / composite.pxPerMm;
+            encoded.offsetX = Math.round(rawOffX * 10) / 10 || 0;
+            encoded.offsetY = Math.round(rawOffY * 10) / 10 || 0;
             const data = new Uint8ClampedArray(image.data);
             report("Preview", 90);
             for (let i = 0; i < data.length; i += 4) {
@@ -4773,11 +4779,12 @@
         border-radius: 0.375rem;
         color: var(--muted);
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-size: 0.8rem;
+        font-size: 0.75rem;
         font-weight: 600;
         line-height: 2.35rem;
-        padding: 0 10px;
+        padding: 0 8px;
         user-select: none;
+        white-space: nowrap;
       }
       .project-panel[data-project-panel="output"] {
         display: flex;
@@ -7327,15 +7334,15 @@
                   </div>
                   <footer class="project-output-footer">
                     <div class="mb-3">
-                      <label for="project-filename" class="field-label" data-i18n="輸出檔名（SD 限 8 碼英數）"
-                        >輸出檔名（SD 限 8 碼英數）</label
+                      <label for="project-filename" class="field-label" data-i18n="輸出檔名（最長 24 碼英數）"
+                        >輸出檔名（最長 24 碼英數）</label
                       >
                       <div class="project-output-name-row">
                         <input
                           id="project-filename"
                           class="form-control"
                           type="text"
-                          maxlength="8"
+                          maxlength="24"
                           value="WORK"
                           placeholder="WORK"
                           autocomplete="off"
@@ -7461,14 +7468,14 @@
                           accept=".bmp,.gcode,.nc,.txt,image/bmp,text/plain"
                         />
                         <div class="mt-3">
-                          <label for="c2-sd-name" class="field-label" data-i18n="SD 儲存檔名（限 8 碼英數）"
-                            >SD 儲存檔名（限 8 碼英數）</label
+                          <label for="c2-sd-name" class="field-label" data-i18n="SD 儲存檔名（最長 40 碼，支援 _X_Y 位移）"
+                            >SD 儲存檔名（最長 40 碼，支援 _X_Y 位移）</label
                           >
                           <input
                             id="c2-sd-name"
                             class="form-control"
                             type="text"
-                            maxlength="8"
+                            maxlength="40"
                             placeholder="WORK"
                             autocomplete="off"
                             spellcheck="false"
@@ -8313,6 +8320,13 @@
         function isBitmapName(name) {
           return /\.bmp$/i.test(name || "");
         }
+        function parseBmpOffsetFromName(name) {
+          const m = String(name || "").match(/_X([+-]?\d+(?:\.\d+)?)_Y([+-]?\d+(?:\.\d+)?)(?=\.bmp$)/i);
+          if (!m) return { ox: 0, oy: 0 };
+          const ox = Math.max(-50, Math.min(50, Number(m[1]) || 0));
+          const oy = Math.max(-50, Math.min(50, Number(m[2]) || 0));
+          return { ox, oy };
+        }
         function toFat83Name(rawName, type) {
           const baseRaw = String(rawName || "").split(/[\\/]/).pop() || "";
           const dot = baseRaw.lastIndexOf(".");
@@ -8322,12 +8336,12 @@
           if (type === "bmp" || extRaw === "BMP") ext = "BMP";
           else if (extRaw === "TXT") ext = "TXT";
           else ext = "NC";
-          let stem = stemRaw.toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 8);
+          let stem = stemRaw.toUpperCase().replace(/[^A-Z0-9_.-]/g, "").replace(/^\.+|\.+$/g, "").slice(0, 48);
           if (!stem) stem = "WORK";
           return `${stem}.${ext}`;
         }
         function safeSdName(name) {
-          return typeof name === "string" && name.length > 0 && name.length <= 64 && !/[\\/:*?"<>|\x00-\x1f\x7f\s]/.test(name) && /\.(bmp|gcode|nc|txt)$/i.test(name);
+          return typeof name === "string" && name.length > 0 && name.length <= 55 && !/[\\/:*?"<>|\x00-\x1f\x7f\s]/.test(name) && /\.(bmp|gcode|nc|txt)$/i.test(name);
         }
         function textHex(value) {
           return Array.from(encoder.encode(value), byte => byte.toString(16).padStart(2, "0")).join("");
@@ -9505,15 +9519,16 @@
           if (localBytes && localType === "bmp") {
             const wMm = localMeta.width / localMeta.pxPerMmX;
             const hMm = localMeta.height / localMeta.pxPerMmY;
+            const { ox, oy } = parseBmpOffsetFromName(localUploadName || localSourceName);
             return {
               kind: "bmp",
               meta: localMeta,
               bytes: localBytes,
               bounds: {
-                minX: -wMm / 2,
-                minY: -hMm / 2,
-                maxX: wMm / 2,
-                maxY: hMm / 2
+                minX: ox - wMm / 2,
+                minY: oy - hMm / 2,
+                maxX: ox + wMm / 2,
+                maxY: oy + hMm / 2
               }
             };
           }
@@ -10675,12 +10690,15 @@
             } else if (isBitmapName(entry.name)) {
               const reply = await request("BSELECT " + entry.name);
               const w = Number(reply.kv.width), h = Number(reply.kv.height);
+              const parsedOff = parseBmpOffsetFromName(entry.name);
+              const ox = reply.kv.ox !== undefined && Number.isFinite(Number(reply.kv.ox)) ? Number(reply.kv.ox) : parsedOff.ox;
+              const oy = reply.kv.oy !== undefined && Number.isFinite(Number(reply.kv.oy)) ? Number(reply.kv.oy) : parsedOff.oy;
               if (!sdPreviewCache.has(entry.name) && w > 0 && h > 0) {
                 const wMm = w / 10, hMm = h / 10;
                 sdPreviewCache.set(entry.name, {
                   kind: "bounds",
                   message: `${w} × ${h} px (${wMm.toFixed(1)} × ${hMm.toFixed(1)} mm)`,
-                  bounds: { minX: -wMm / 2, minY: -hMm / 2, maxX: wMm / 2, maxY: hMm / 2 },
+                  bounds: { minX: ox - wMm / 2, minY: oy - hMm / 2, maxX: ox + wMm / 2, maxY: oy + hMm / 2 },
                   _sdSize: entry.size
                 });
                 renderSdPreview();
@@ -10949,10 +10967,11 @@
         }
         byId("c2-sd-name")?.addEventListener("input", event => {
           if (!localType || !localBytes) return;
-          const cleaned = String(event.target.value || "").toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 8);
+          const cleaned = String(event.target.value || "").toUpperCase().replace(/[^A-Z0-9_.-]/g, "").slice(0, 40);
           if (event.target.value !== cleaned) event.target.value = cleaned;
           localUploadName = cleaned ? `${cleaned}.${localExt || (localType === "bmp" ? "BMP" : "NC")}` : "";
           updateLocalFileInfo();
+          if (localType === "bmp") renderLocalPreview();
           renderDevice();
         });
         async function loadLocalFileObject(file) {
@@ -11028,11 +11047,12 @@
             remoteName = toFat83Name(filename, "bmp");
             const wMm = meta.width / meta.pxPerMmX;
             const hMm = meta.height / meta.pxPerMmY;
+            const { ox, oy } = parseBmpOffsetFromName(remoteName);
             preview = {
               kind: "bmp",
               meta,
               bytes: rawBytes,
-              bounds: { minX: -wMm / 2, minY: -hMm / 2, maxX: wMm / 2, maxY: hMm / 2 }
+              bounds: { minX: ox - wMm / 2, minY: oy - hMm / 2, maxX: ox + wMm / 2, maxY: oy + hMm / 2 }
             };
           } else if (/\.(?:gcode|nc|txt)$/i.test(filename)) {
             await validateGcode(rawBytes);
@@ -12408,17 +12428,37 @@
         function resolveProjectExtension(format) {
           return format === "svg" ? "svg" : format.startsWith("bmp") ? "bmp" : "nc";
         }
-        function resolveProjectFilename(format) {
+        function formatBmpOffsetSuffix(ox, oy) {
+          const rx = Math.round((Number(ox) || 0) * 10) / 10 || 0;
+          const ry = Math.round((Number(oy) || 0) * 10) / 10 || 0;
+          if (Math.abs(rx) < 0.05 && Math.abs(ry) < 0.05) return "";
+          const fmt = v => (Number.isInteger(v) ? String(v) : v.toFixed(1));
+          return `_X${fmt(rx)}_Y${fmt(ry)}`;
+        }
+        function resolveProjectFilename(format, offsetOverride = null) {
           const raw = String($("project-filename")?.value || "");
-          const stem = raw.toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 8) || "WORK";
-          return `${stem}.${resolveProjectExtension(format)}`;
+          let stem = raw.toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 24) || "WORK";
+          let offSuffix = "";
+          if (format.startsWith("bmp")) {
+            stem = stem.replace(/_X[+-]?\d+(?:\.\d+)?_Y[+-]?\d+(?:\.\d+)?$/i, "") || "WORK";
+            const src = offsetOverride || (project.converted?.format === format ? project.converted : null);
+            if (src && (Number.isFinite(src.offsetX) || Number.isFinite(src.offsetY))) {
+              offSuffix = formatBmpOffsetSuffix(src.offsetX, src.offsetY);
+            }
+          }
+          return `${stem}${offSuffix}.${resolveProjectExtension(format)}`;
         }
         function updateOutputSuffix() {
           const el = $("project-output-suffix");
-          if (el) el.textContent = "." + resolveProjectExtension($("project-output-format").value);
+          if (!el) return;
+          const format = $("project-output-format").value;
+          const offSuffix = format.startsWith("bmp") && project.converted?.format === format && project.converted?.revision === project.revision
+            ? formatBmpOffsetSuffix(project.converted.offsetX, project.converted.offsetY)
+            : "";
+          el.textContent = `${offSuffix}.${resolveProjectExtension(format)}`;
         }
         $("project-filename")?.addEventListener("input", event => {
-          const cleaned = String(event.target.value || "").toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 8);
+          const cleaned = String(event.target.value || "").toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 24);
           if (event.target.value !== cleaned) event.target.value = cleaned;
           if (project.converted) {
             project.converted.filename = resolveProjectFilename(project.converted.format);
@@ -12604,15 +12644,24 @@
               previewCanvas.width = workerResult.preview.width;
               previewCanvas.height = workerResult.preview.height;
               previewCanvas.getContext("2d").putImageData(new ImageData(workerResult.preview.data, workerResult.preview.width, workerResult.preview.height), 0, 0);
-              const filename = resolveProjectFilename(format);
+              const offsetX = Number(result.offsetX) || 0;
+              const offsetY = Number(result.offsetY) || 0;
+              const filename = resolveProjectFilename(format, { offsetX, offsetY });
               converted = {
                 format: format,
                 blob: result.blob,
                 filename: filename,
+                offsetX: offsetX,
+                offsetY: offsetY,
                 previewCanvas: previewCanvas,
                 revision: project.revision
               };
-              converted.status = () => window.Cubiio2Core.pair("已轉檔 ", "Converted ") + result.width.toFixed(1) + " × " + result.height.toFixed(1) + " mm · " + window.Cubiio2Core.pair("8-bit BMP（置中雕刻）", "8-bit BMP (centered)") + " · " + (bits === 1 ? "Floyd–Steinberg" : "grayscale");
+              const hasOff = Math.abs(offsetX) >= 0.05 || Math.abs(offsetY) >= 0.05;
+              const fmtSigned = v => (v > 0 ? "+" : "") + v.toFixed(1);
+              const posText = hasOff
+                ? window.Cubiio2Core.pair(`位移 X${fmtSigned(offsetX)}, Y${fmtSigned(offsetY)} mm`, `offset X${fmtSigned(offsetX)}, Y${fmtSigned(offsetY)} mm`)
+                : window.Cubiio2Core.pair("置中 (0, 0)", "centered (0, 0)");
+              converted.status = () => window.Cubiio2Core.pair("已轉檔 ", "Converted ") + result.width.toFixed(1) + " × " + result.height.toFixed(1) + " mm · 8-bit BMP (" + posText + ") · " + (bits === 1 ? "Floyd–Steinberg" : "grayscale");
             } else {
               const options = currentVectorOptions();
               const nativePaths = await collectNativeVectorPaths(VECTOR_PX_PER_MM, options);
