@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="cubiio-ui-revision" content="1.8.5-mega2560-pwa" />
-    <meta name="application-version" content="1.6" />
+    <meta name="application-version" content="1.7" />
     <meta name="description" content="Cubiio (ATmega2560) single-page BLE control, canvas design & USB firmware update PWA" />
     <meta name="theme-color" content="#85D0D1" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -18,7 +18,7 @@
       href="./icon.svg"
       type="image/svg+xml"
     />
-    <title data-i18n="Cubiio V1.6 · 畫布">Cubiio V1.6 · 畫布</title>
+    <title data-i18n="Cubiio V1.7 · 畫布">Cubiio V1.7 · 畫布</title>
 
     <script id="cubiio2-flash">
       window.Cubiio2FlashLibrary = (() => {
@@ -453,8 +453,16 @@
           "複製": [ "複製", "Duplicate" ],
           "刪除": [ "刪除", "Delete" ],
           "輸出格式": [ "輸出格式", "Output format" ],
-          "8-bit 灰階 BMP（0.1 mm/pixel）": [ "8-bit 灰階 BMP（0.1 mm/pixel）", "8-bit grayscale BMP (0.1 mm/pixel)" ],
-          "8-bit 網點 BMP（0.1 mm/pixel Floyd–Steinberg）": [ "8-bit 網點 BMP（0.1 mm/pixel Floyd–Steinberg）", "8-bit dither BMP (0.1 mm/pixel Floyd–Steinberg)" ],
+          "1-bit BMP（0.1 mm/pixel）": [ "1-bit BMP（0.1 mm/pixel）", "1-bit BMP (0.1 mm/pixel)" ],
+          "1-bit 處理模式": [ "1-bit 處理模式", "1-bit mode" ],
+          "Jarvis 網點（推薦）": [ "Jarvis 網點（推薦）", "Jarvis dither (Recommended)" ],
+          "Floyd–Steinberg 網點": [ "Floyd–Steinberg 網點", "Floyd–Steinberg dither" ],
+          "黑白門檻（純二值化）": [ "黑白門檻（純二值化）", "Black & white threshold" ],
+          "影像調整": [ "影像調整", "Image tone" ],
+          "重設": [ "重設", "Reset" ],
+          "亮度": [ "亮度", "Brightness" ],
+          "對比": [ "對比", "Contrast" ],
+          "Gamma": [ "Gamma", "Gamma" ],
           "黑白門檻": [ "黑白門檻", "Black / white threshold" ],
           "中心線模式": [ "中心線模式", "Centerline mode" ],
           "單線寬度上限": [ "單線寬度上限", "Single-line width limit" ],
@@ -539,7 +547,7 @@
           "已開始預覽外框：": [ "已開始預覽外框：", "Frame preview started: " ],
           "正在掃描外框並啟動弱光預覽…": [ "正在掃描外框並啟動弱光預覽…", "Scanning bounds and starting frame preview…" ],
           "請先選取 SD 檔案或本機預覽內容。": [ "請先選取 SD 檔案或本機預覽內容。", "Select an SD file or local preview first." ],
-          "Cubiio V1.6 · 畫布": [ "Cubiio V1.6 · 畫布", "Cubiio V1.6 · Canvas" ],
+          "Cubiio V1.7 · 畫布": [ "Cubiio V1.7 · 畫布", "Cubiio V1.7 · Canvas" ],
           "Class 4 模式": [ "Class 4 模式", "Class 4 Mode" ],
           "變更密碼": [ "變更密碼", "Change PIN" ],
           "解除護目罩互鎖與加工角度限制，加工前須輸入 4 位數字密碼。": [ "解除護目罩互鎖與加工角度限制，加工前須輸入 4 位數字密碼。", "Unlocks shield interlock & tilt limit; requires 4-digit PIN before machining." ],
@@ -559,6 +567,8 @@
           "已啟用 Class 4 模式（護目罩與角度限制已解除）。": [ "已啟用 Class 4 模式（護目罩與角度限制已解除）。", "Class 4 mode enabled (shield & angle interlocks unlocked)." ],
           "已關閉 Class 4 模式（恢復護目罩與角度保護）。": [ "已關閉 Class 4 模式（恢復護目罩與角度保護）。", "Class 4 mode disabled (shield & angle safety restored)." ],
           "Class 4 密碼已更新並寫入 SD 卡。": [ "Class 4 密碼已更新並寫入 SD 卡。", "Class 4 PIN updated and saved to SD card." ],
+          "Class4 安全碼": [ "Class4 安全碼", "Class 4 Security Code" ],
+          "請詳細閱讀說明書及雷射安全官LSO訓練手冊後再開始使用": [ "請詳細閱讀說明書及雷射安全官LSO訓練手冊後再開始使用", "Please read the user manual and Laser Safety Officer (LSO) training manual carefully before use." ],
           "已取消 Class 4 密碼驗證。": [ "已取消 Class 4 密碼驗證。", "Class 4 PIN verification canceled." ],
           "功率": [ "功率", "Power" ],
           "速度": [ "速度", "Speed" ],
@@ -945,8 +955,8 @@
           WORD_UNSUPPORTED: [ "包含目前不支援的參數字母。", "Contains an unsupported parameter letter." ],
           DUPLICATE_WORD: [ "同一行重複指定相同參數。", "The same parameter occurs more than once on the line." ],
           AFTER_PROGRAM_END: [ "程式結束指令後仍有加工指令。", "Machining commands follow the program end." ],
-          FEED_0_1_TO_3000: [ "速度 F 值必須介於 0.1 至 4500。", "Feed F must be between 0.1 and 4500." ],
-          FEED_0_1_TO_6000: [ "速度 F 值必須介於 0.1 至 4500。", "Feed F must be between 0.1 and 4500." ],
+          FEED_0_1_TO_3000: [ "G1 加工速度 F 值必須介於 0.1 至 1200（G0 上限 4500）。", "G1 feed F must be between 0.1 and 1200 (G0 max 4500)." ],
+          FEED_0_1_TO_6000: [ "G1 加工速度 F 值必須介於 0.1 至 1200（G0 上限 4500）。", "G1 feed F must be between 0.1 and 1200 (G0 max 4500)." ],
           S_OUT_OF_RANGE: [ "雷射功率 S 值超出設定範圍（0–255）。", "Laser power S exceeds the configured range (0–255)." ],
           COMMENT_DEPTH: [ "註解括號的巢狀層數過深。", "Comment parentheses are nested too deeply." ],
           GCODE_SETTINGS: [ "工作範圍或運動參數無效。", "Workspace or motion settings are invalid." ],
@@ -977,6 +987,7 @@
           CLASS4_LOCKED: [ "Class 4 模式尚未通過 4 位數密碼驗證，已禁止出光。", "Class 4 mode requires 4-digit PIN verification before laser firing." ],
           CLASS4_PIN_NOT_SET: [ "首次啟用 Class 4 模式前，請先設定 4 位數字密碼（預設 0000）。", "Set a 4-digit PIN (default 0000) before enabling Class 4 for the first time." ],
           CLASS4_PIN_INVALID: [ "Class 4 密碼錯誤，請重新輸入。", "Incorrect Class 4 PIN. Please try again." ],
+          PROTECTED_FILE: [ "此為系統保護檔（CLASS4.CFG），不可直接刪除。", "System protected file (CLASS4.CFG) cannot be deleted." ],
           // STK500v2 / HEX flasher errors
           HEX_EMPTY_OR_INCOMPLETE: [ "HEX 檔案為空或缺少結尾記錄。", "HEX file is empty or missing EOF record." ],
           HEX_EXCEEDS_ATMEGA2560_FLASH: [ "韌體超出 ATmega2560 可用 Flash 容量（248 KB）。", "Firmware exceeds ATmega2560 app flash capacity (248 KB)." ],
@@ -1292,8 +1303,8 @@
             accelX: 3e3,
             accelY: 1500,
             junction: .02,
-            rapid: 3e3,
-            maxFeed: 4500,
+            rapid: 4500,
+            maxFeed: 1200,
             sMax: 255,
             ...value
           };
@@ -1497,7 +1508,8 @@
             if (motion >= 0) next.motion = motion;
             if (has("F")) {
               next.feed = values.F * next.unit;
-              if (next.feed < .1 || next.feed > o.maxFeed) fail("FEED_0_1_TO_3000", at);
+              const feedCap = next.motion === 0 ? Math.max(o.maxFeed, o.rapid) : o.maxFeed;
+              if (next.feed < .1 || next.feed > feedCap) fail("FEED_0_1_TO_3000", at);
               meta.maxFeed = Math.max(meta.maxFeed, next.feed);
             }
             if (has("S")) {
@@ -1701,42 +1713,113 @@
         };
       }
 
-      function dither1Bit(image, bounds, threshold = 128) {
+      function buildToneLut(brightness = 0, contrast = 0, gamma = 1) {
+        const lut = new Uint8Array(256);
+        const bShift = Math.max(-100, Math.min(100, Number(brightness) || 0)) / 200;
+        const cVal = Math.max(-100, Math.min(100, Number(contrast) || 0)) * 2.55;
+        const cFactor = (259 * (cVal + 255)) / (255 * (259 - cVal));
+        const gVal = Math.max(0.2, Math.min(3.0, Number(gamma) || 1));
+        const invGamma = 1 / gVal;
+        for (let i = 0; i < 256; i++) {
+          let v = i / 255 + bShift;
+          v = (v - 0.5) * cFactor + 0.5;
+          v = Math.max(0, Math.min(1, v));
+          if (Math.abs(invGamma - 1) > 1e-4) v = Math.pow(v, invGamma);
+          lut[i] = Math.round(Math.max(0, Math.min(255, v * 255)));
+        }
+        return lut;
+      }
+
+      function dither1Bit(image, bounds, options = {}) {
         const {width: width, height: height} = bounds;
+        const mode = options.mode === "floyd" || options.mode === "threshold" ? options.mode : "jarvis";
+        const threshold = Number.isFinite(options.threshold) ? options.threshold : 128;
+        const lut = buildToneLut(options.brightness, options.contrast, options.gamma);
         const output = new Uint8Array(width * height);
-        let rowError = new Float32Array(width);
-        let nextError = new Float32Array(width);
+
+        if (mode === "threshold") {
+          for (let y = 0; y < height; y++) {
+            if (y % 16 === 0) report("BMP", 10 + 55 * y / height);
+            for (let x = 0; x < width; x++) {
+              const source = ((bounds.minY + y) * image.width + bounds.minX + x) * 4;
+              const rawLum = luminance(image.data, source);
+              const adj = rawLum >= 254 ? 255 : lut[rawLum];
+              output[y * width + x] = adj < threshold ? 0 : 255;
+            }
+          }
+          return output;
+        }
+
+        let row0 = new Float32Array(width);
+        let row1 = new Float32Array(width);
+        let row2 = mode === "jarvis" ? new Float32Array(width) : null;
+
         for (let y = 0; y < height; y++) {
           if (y % 16 === 0) report("BMP", 10 + 55 * y / height);
-          nextError.fill(0);
           const reverse = y % 2 === 1;
           const start = reverse ? width - 1 : 0;
           const end = reverse ? -1 : width;
           const step = reverse ? -1 : 1;
+
           for (let x = start; x !== end; x += step) {
             const index = y * width + x;
             const source = ((bounds.minY + y) * image.width + bounds.minX + x) * 4;
-            const oldValue = Math.max(0, Math.min(255, luminance(image.data, source) + rowError[x]));
-            const newValue = oldValue < threshold ? 0 : 255;
+            const rawLum = luminance(image.data, source);
+            if (rawLum >= 254) {
+              output[index] = 255;
+              continue;
+            }
+            const oldValue = Math.max(0, Math.min(255, lut[rawLum] + row0[x]));
+            const newValue = oldValue < 128 ? 0 : 255;
             const error = oldValue - newValue;
             output[index] = newValue;
-            if (x + step >= 0 && x + step < width) rowError[x + step] += error * 7 / 16;
-            if (x - step >= 0 && x - step < width) nextError[x - step] += error * 3 / 16;
-            nextError[x] += error * 5 / 16;
-            if (x + step >= 0 && x + step < width) nextError[x + step] += error * 1 / 16;
+
+            if (mode === "jarvis") {
+              const x1 = x + step, x2 = x + step * 2, xm1 = x - step, xm2 = x - step * 2;
+              if (x1 >= 0 && x1 < width) row0[x1] += error * 7 / 48;
+              if (x2 >= 0 && x2 < width) row0[x2] += error * 5 / 48;
+              if (xm2 >= 0 && xm2 < width) row1[xm2] += error * 3 / 48;
+              if (xm1 >= 0 && xm1 < width) row1[xm1] += error * 5 / 48;
+              row1[x] += error * 7 / 48;
+              if (x1 >= 0 && x1 < width) row1[x1] += error * 5 / 48;
+              if (x2 >= 0 && x2 < width) row1[x2] += error * 3 / 48;
+              if (xm2 >= 0 && xm2 < width) row2[xm2] += error * 1 / 48;
+              if (xm1 >= 0 && xm1 < width) row2[xm1] += error * 3 / 48;
+              row2[x] += error * 5 / 48;
+              if (x1 >= 0 && x1 < width) row2[x1] += error * 3 / 48;
+              if (x2 >= 0 && x2 < width) row2[x2] += error * 1 / 48;
+            } else {
+              const x1 = x + step, xm1 = x - step;
+              if (x1 >= 0 && x1 < width) row0[x1] += error * 7 / 16;
+              if (xm1 >= 0 && xm1 < width) row1[xm1] += error * 3 / 16;
+              row1[x] += error * 5 / 16;
+              if (x1 >= 0 && x1 < width) row1[x1] += error * 1 / 16;
+            }
           }
-          [rowError, nextError] = [ nextError, rowError ];
+
+          if (mode === "jarvis") {
+            const tmp = row0;
+            row0 = row1;
+            row1 = row2;
+            row2 = tmp;
+            row2.fill(0);
+          } else {
+            const tmp = row0;
+            row0 = row1;
+            row1 = tmp;
+            row1.fill(0);
+          }
         }
         return output;
       }
 
-      function encodeBmp(image, bounds, bits, threshold, pxPerMm, dithered = null) {
-        // Cubiio Mega 2560 firmware engraves 8/24/32-bit BMP; encode both grayscale & dithered as 8-bit grayscale BMP
-        const fileBits = 8;
-        const paletteSize = 1024;
-        const stride = Math.ceil(bounds.width * fileBits / 32) * 4;
+      function encodeBmp(image, bounds, pxPerMm, monoPixels) {
+        // Cubiio V1.7 firmware natively decodes 1-bit monochrome BMP (8x smaller than 8-bit)
+        const stride = ((bounds.width + 31) >>> 5) << 2;
+        const paletteSize = 8;
         const pixelOffset = 14 + 40 + paletteSize;
-        const fileSize = pixelOffset + stride * bounds.height;
+        const imgSize = stride * bounds.height;
+        const fileSize = pixelOffset + imgSize;
         const buffer = new ArrayBuffer(fileSize);
         const view = new DataView(buffer);
         const bytes = new Uint8Array(buffer);
@@ -1753,26 +1836,23 @@
         view.setInt32(18, bounds.width, true);
         view.setInt32(22, bounds.height, true);
         view.setUint16(26, 1, true);
-        view.setUint16(28, fileBits, true);
-        view.setUint32(34, stride * bounds.height, true);
+        view.setUint16(28, 1, true);
+        view.setUint32(30, 0, true);
+        view.setUint32(34, imgSize, true);
         view.setInt32(38, pxPerMm * 1e3, true);
         view.setInt32(42, pxPerMm * 1e3, true);
-        view.setUint32(46, 256, true);
-        const paletteAt = 54;
-        for (let i = 0; i < 256; i++) bytes.set([ i, i, i, 0 ], paletteAt + i * 4);
+        view.setUint32(46, 2, true);
+        view.setUint32(50, 2, true);
+        // Palette: index 0 = black (0,0,0 -> laser ON), index 1 = white (255,255,255 -> laser OFF)
+        bytes.set([ 0, 0, 0, 0, 255, 255, 255, 0 ], 54);
         for (let fileRow = 0; fileRow < bounds.height; fileRow++) {
           if (fileRow % 32 === 0) report("BMP", 65 + 20 * fileRow / bounds.height);
-          const sourceY = bounds.maxY - fileRow;
+          const topY = bounds.height - 1 - fileRow;
           const rowAt = pixelOffset + fileRow * stride;
+          const srcAt = topY * bounds.width;
           for (let x = 0; x < bounds.width; x++) {
-            const sourceX = bounds.minX + x;
-            const lum = luminance(image.data, (sourceY * image.width + sourceX) * 4);
-            if (bits === 8) {
-              bytes[rowAt + x] = lum;
-            } else {
-              const topY = sourceY - bounds.minY;
-              const value = dithered?.[topY * bounds.width + x] ?? (lum < threshold ? 0 : 255);
-              bytes[rowAt + x] = value;
+            if (monoPixels[srcAt + x] >= 128) {
+              bytes[rowAt + (x >> 3)] |= (0x80 >> (x & 7));
             }
           }
         }
@@ -2766,12 +2846,12 @@
           report("Starting", 0);
           let result;
           if (operation === "gcode.prepare") result = self.C2Gcode.prepare(payload.input, payload.settings); else if (operation === "gcode.analyze") result = self.C2Gcode.analyze(payload.input, payload.settings); else if (operation === "raster.vectorize") result = vectorizeComposite(payload.composite, payload.options); else if (operation === "vector.order") result = planToolpaths(payload.paths, payload.start, payload.pxPerMm); else if (operation === "vector.hatch") result = hatchFill(payload.paths, payload.spacing, payload.pxPerMm, payload.width, payload.height); else if (operation === "raster.bmp") {
-            const {composite: composite, bits: bits, threshold: threshold, machine: machine} = payload;
+            const {composite: composite, mode: mode, threshold: threshold, brightness: brightness, contrast: contrast, gamma: gamma, machine: machine} = payload;
             project.machine = machine;
-            const image = composite.image, bounds = nonWhiteBounds(image, bits === 1 ? 254 : 250);
+            const image = composite.image, bounds = nonWhiteBounds(image, 254);
             if (!bounds) throw Error("畫布沒有可輸出的非白色內容。");
-            const dithered = bits === 1 ? dither1Bit(image, bounds, threshold) : null;
-            const encoded = encodeBmp(image, bounds, bits, threshold, composite.pxPerMm, dithered);
+            const mono = dither1Bit(image, bounds, { mode, threshold, brightness, contrast, gamma });
+            const encoded = encodeBmp(image, bounds, composite.pxPerMm, mono);
             const rawOffX = (bounds.minX + bounds.width / 2) / composite.pxPerMm - machine.width / 2;
             const rawOffY = machine.height / 2 - (bounds.minY + bounds.height / 2) / composite.pxPerMm;
             encoded.offsetX = Math.round(rawOffX * 10) / 10 || 0;
@@ -2779,12 +2859,11 @@
             const data = new Uint8ClampedArray(image.data);
             report("Preview", 90);
             for (let i = 0; i < data.length; i += 4) {
-              const v = bits === 1 ? 255 : luminance(data, i);
-              data[i] = data[i + 1] = data[i + 2] = v;
+              data[i] = data[i + 1] = data[i + 2] = 255;
               data[i + 3] = 255;
             }
-            if (bits === 1) for (let y = 0; y < bounds.height; y++) for (let x = 0; x < bounds.width; x++) {
-              const i = ((bounds.minY + y) * image.width + bounds.minX + x) * 4, v = dithered[y * bounds.width + x];
+            for (let y = 0; y < bounds.height; y++) for (let x = 0; x < bounds.width; x++) {
+              const i = ((bounds.minY + y) * image.width + bounds.minX + x) * 4, v = mono[y * bounds.width + x];
               data[i] = data[i + 1] = data[i + 2] = v;
             }
             result = {
@@ -4163,6 +4242,97 @@
         accent-color: var(--accent);
         height: 16px;
         width: 16px;
+      }
+      .fill-inline-row {
+        align-items: center;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 0.5rem;
+        display: flex;
+        gap: 0.5rem;
+        justify-content: space-between;
+        min-height: 2.35rem;
+        padding: 0.15rem 0.65rem 0.15rem 0.7rem;
+      }
+      .fill-inline-check {
+        align-items: center;
+        cursor: pointer;
+        display: inline-flex;
+        flex: 1 1 auto;
+        font-size: 0.875rem;
+        gap: 0.5rem;
+        line-height: 1.25rem;
+        margin: 0;
+        min-width: 0;
+        white-space: nowrap;
+      }
+      .fill-inline-check input {
+        accent-color: var(--accent);
+        flex-shrink: 0;
+        height: 16px;
+        width: 16px;
+      }
+      .fill-inline-spacing {
+        align-items: center;
+        display: inline-flex;
+        flex-shrink: 0;
+        gap: 0.4rem;
+      }
+      .fill-inline-spacing .form-control {
+        border-radius: 0.45rem;
+        font-size: 0.875rem;
+        min-height: 1.9rem;
+        padding: 0.18rem 0.35rem;
+        text-align: center;
+        width: 3.6rem;
+      }
+      .fill-inline-unit {
+        color: var(--text);
+        font-size: 0.875rem;
+        line-height: 1;
+      }
+      .tone-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 0.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+        padding: 0.55rem 0.7rem;
+      }
+      .tone-card-head {
+        align-items: center;
+        display: flex;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+      .tone-card-head .field-label {
+        margin: 0;
+      }
+      .tone-reset-btn {
+        background: transparent;
+        border: 1px solid var(--border);
+        border-radius: 0.375rem;
+        color: var(--muted);
+        cursor: pointer;
+        font-size: 0.72rem;
+        line-height: 1;
+        padding: 0.24rem 0.5rem;
+      }
+      .tone-reset-btn:hover {
+        color: var(--text);
+        border-color: var(--muted);
+      }
+      .tone-slider-row {
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+      }
+      .tone-slider-row .field-label {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.78rem;
+        margin: 0;
       }
       .file-workspace-layout {
         display: grid;
@@ -6232,15 +6402,20 @@
       }
       .project-controls .project-tabs {
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(6, minmax(0, 1fr));
         overflow: visible;
       }
       .project-controls .project-tab {
-        font-size: 12px;
-        gap: 6px;
+        font-size: 11px;
+        gap: 3px;
         justify-content: center;
+        min-height: 44px;
         min-width: 0;
-        padding: 14px 5px;
+        padding: 6px 2px;
+      }
+      .project-controls .project-tab svg {
+        height: 15px;
+        width: 15px;
       }
       .project-output-footer .project-export-actions .action-button {
         display: flex;
@@ -6490,7 +6665,7 @@
           </button>
         </nav>
 
-        <div class="mt-auto px-2 pb-2 text-xs" style="color: var(--muted)">Cubiio Studio V1.6 · Mega 2560</div>
+        <div class="mt-auto px-2 pb-2 text-xs" style="color: var(--muted)">Cubiio Studio V1.7 · Mega 2560</div>
       </aside>
 
       <header class="flex h-12 items-center px-3 md:px-5" style="background: var(--frame)">
@@ -6885,13 +7060,6 @@
                     aria-label="加工畫布"
                     data-i18n-aria-label="加工畫布"
                   ></canvas>
-                  <span
-                    id="project-converted-badge"
-                    class="project-converted-badge"
-                    data-visible="false"
-                    data-i18n="projectConvertedPreview"
-                    >轉檔預覽</span
-                  >
                 </div>
               </div>
 
@@ -7234,16 +7402,53 @@
                       >輸出格式</label
                     >
                     <select id="project-output-format" class="form-control">
-                      <option value="bmp8" data-i18n="8-bit 灰階 BMP（0.1 mm/pixel）"
-                        >8-bit 灰階 BMP（0.1 mm/pixel）</option
-                      >
-                      <option value="bmp1" data-i18n="8-bit 網點 BMP（0.1 mm/pixel Floyd–Steinberg）"
-                        >8-bit 網點 BMP（0.1 mm/pixel Floyd–Steinberg）</option
+                      <option value="bmp1" data-i18n="1-bit BMP（0.1 mm/pixel）"
+                        >1-bit BMP（0.1 mm/pixel）</option
                       >
                       <option value="svg">SVG</option>
                       <option value="gcode">G-code</option>
                     </select>
                     <p id="project-vector-source-note" class="project-note" hidden></p>
+
+                    <div id="project-bmp-options" class="project-option-group">
+                      <div>
+                        <label for="project-bmp-mode" class="field-label" data-i18n="1-bit 處理模式"
+                          >1-bit 處理模式</label
+                        >
+                        <select id="project-bmp-mode" class="form-control">
+                          <option value="jarvis" selected data-i18n="Jarvis 網點（推薦）">Jarvis 網點（推薦）</option>
+                          <option value="floyd" data-i18n="Floyd–Steinberg 網點">Floyd–Steinberg 網點</option>
+                          <option value="threshold" data-i18n="黑白門檻（純二值化）">黑白門檻（純二值化）</option>
+                        </select>
+                      </div>
+                      <div id="project-tone-options" class="tone-card">
+                        <div class="tone-card-head">
+                          <span class="field-label" data-i18n="影像調整">影像調整</span>
+                          <button id="project-tone-reset" class="tone-reset-btn" type="button" data-i18n="重設">重設</button>
+                        </div>
+                        <div class="tone-slider-row">
+                          <label for="project-brightness" class="field-label"
+                            ><span data-i18n="亮度">亮度</span>
+                            <output id="project-brightness-value">0</output></label
+                          >
+                          <input id="project-brightness" class="w-full" type="range" min="-100" max="100" step="1" value="0" />
+                        </div>
+                        <div class="tone-slider-row">
+                          <label for="project-contrast" class="field-label"
+                            ><span data-i18n="對比">對比</span>
+                            <output id="project-contrast-value">0</output></label
+                          >
+                          <input id="project-contrast" class="w-full" type="range" min="-100" max="100" step="1" value="0" />
+                        </div>
+                        <div class="tone-slider-row">
+                          <label for="project-gamma" class="field-label"
+                            ><span data-i18n="Gamma">Gamma</span>
+                            <output id="project-gamma-value">1.00</output></label
+                          >
+                          <input id="project-gamma" class="w-full" type="range" min="0.2" max="3" step="0.05" value="1" />
+                        </div>
+                      </div>
+                    </div>
 
                     <div id="project-binary-options" class="project-option-group">
                       <div>
@@ -7303,27 +7508,31 @@
                       </div>
                     </div>
                     <section id="project-fill-settings" hidden class="mt-3">
-                      <label class="bmp-check"
-                        ><input id="project-fill" type="checkbox" /><span data-i18n="fill">填滿封閉區域</span></label
-                      >
-                      <label for="project-fill-spacing" class="field-label mt-2" data-i18n="spacing"
-                        >填滿間距 / mm</label
-                      >
-                      <input
-                        id="project-fill-spacing"
-                        class="form-control"
-                        type="number"
-                        min="0.01"
-                        max="10"
-                        step="0.01"
-                        value="0.2"
-                        disabled
-                      />
+                      <div class="fill-inline-row">
+                        <label class="fill-inline-check"
+                          ><input id="project-fill" type="checkbox" /><span data-i18n="fill">填滿封閉區域</span></label
+                        >
+                        <span class="fill-inline-spacing">
+                          <input
+                            id="project-fill-spacing"
+                            class="form-control"
+                            type="number"
+                            min="0.01"
+                            max="10"
+                            step="0.01"
+                            value="0.2"
+                            aria-label="填滿間距 / mm"
+                            data-i18n-aria-label="spacing"
+                            disabled
+                          />
+                          <span class="fill-inline-unit">mm</span>
+                        </span>
+                      </div>
                     </section>
                     <div id="project-gcode-fields" class="project-field-grid mt-3" hidden>
                       <div>
                         <label for="project-feed" class="field-label" data-i18n="projectFeed">速度 / mm/min</label>
-                        <input id="project-feed" class="form-control" type="number" min="60" max="4500" step="10" value="4500" />
+                        <input id="project-feed" class="form-control" type="number" min="60" max="1200" step="10" value="1200" />
                       </div>
                       <div>
                         <label for="project-power" class="field-label" data-i18n="projectPower">功率 / %</label>
@@ -7820,6 +8029,32 @@
                   <path d="m9 6 6 6-6 6" />
                 </svg>
               </button>
+              <button class="maintenance-entry" type="button" data-maintenance-flow="class4pin">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M12 3 5 6v6c0 4.5 3 8 7 9 4-1 7-4.5 7-9V6l-7-3Z" />
+                  <rect x="9.5" y="11" width="5" height="4" rx="0.8" />
+                  <path d="M10.5 11V9.5a1.5 1.5 0 0 1 3 0V11" />
+                </svg>
+                <span><strong data-i18n="Class4 安全碼">Class4 安全碼</strong></span>
+                <svg
+                  class="maintenance-chevron"
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                >
+                  <path d="m9 6 6 6-6 6" />
+                </svg>
+              </button>
               <button class="maintenance-entry" type="button" data-maintenance-flow="firmware">
                 <svg
                   aria-hidden="true"
@@ -7938,6 +8173,9 @@
           >
             <form id="c2-c4-setpw-form" class="p-5">
               <h2 id="c2-c4-setpw-title" class="text-base font-semibold" data-i18n="Class 4 首次密碼設定">Class 4 首次密碼設定</h2>
+              <p class="field-help mt-2" style="color: var(--danger); font-weight: 600" data-i18n="請詳細閱讀說明書及雷射安全官LSO訓練手冊後再開始使用">
+                請詳細閱讀說明書及雷射安全官LSO訓練手冊後再開始使用
+              </p>
               <p class="field-help mt-2" data-i18n="開啟 Class 4 模式將解除護目罩霍爾互鎖（SHIELD_UNLOCK）與朝下加工角度限制（DOWNWARD_UNLOCK），操作時請務必配戴 450nm 雷射護目鏡！密碼將儲存於 SD 卡。">
                 開啟 Class 4 模式將解除護目罩霍爾互鎖（SHIELD_UNLOCK）與朝下加工角度限制（DOWNWARD_UNLOCK），操作時請務必配戴 450nm 雷射護目鏡！密碼將儲存於 SD 卡。
               </p>
@@ -8389,6 +8627,44 @@
           return { ok: kind === "OK", id, rest, kv, args };
         }
 
+        function classifyMachinePose(acc) {
+          if (!Array.isArray(acc) || acc.length !== 3 || !acc.every(Number.isFinite)) return "";
+          const dx = acc[0] - 660;
+          const dy = acc[1] - 660;
+          const dz = acc[2] - 660;
+          const adx = Math.abs(dx), ady = Math.abs(dy), adz = Math.abs(dz);
+          if (Math.max(adx, ady, adz) < 45) return "";
+          if (adz >= adx && adz >= ady) return dz < 0 ? "D" : "U";
+          if (ady >= adx) return dy >= 0 ? "F" : "B";
+          return dx >= 0 ? "L" : "R";
+        }
+
+        function formatPoseShort(pose) {
+          const map = {
+            D: ["下", "Down"],
+            F: ["前", "Front"],
+            U: ["上", "Up"],
+            L: ["左", "Left"],
+            R: ["右", "Right"],
+            B: ["後", "Back"]
+          };
+          const item = map[pose];
+          return item ? pair(item[0], item[1]) : "";
+        }
+
+        function formatPoseLong(pose) {
+          const map = {
+            D: ["朝下（加工旋轉 180°）", "Downward (180° rotated)"],
+            F: ["朝前", "Forward"],
+            U: ["朝上", "Upward"],
+            L: ["朝左", "Left"],
+            R: ["朝右", "Right"],
+            B: ["朝後", "Backward"]
+          };
+          const item = map[pose];
+          return item ? pair(item[0], item[1]) : "";
+        }
+
         function mergeStatusFromKv(kv, prev) {
           const temp = kv.temp !== undefined ? Number(kv.temp) : (prev?.temp ?? NaN);
           const limit = kv.limit !== undefined ? Number(kv.limit) : (kv.temp_limit !== undefined ? Number(kv.temp_limit) : (prev?.limit ?? 50.0));
@@ -8400,11 +8676,18 @@
           const class4 = kv.class4 !== undefined ? kv.class4 === "1" : Boolean(prev?.class4);
           const shield = kv.shield !== undefined ? kv.shield === "1" : prev?.shield;
           const c4pw = kv.c4pw !== undefined ? kv.c4pw === "1" : Boolean(prev?.c4pw);
+          const rot180 = kv.rot180 !== undefined ? kv.rot180 === "1" : prev?.rot180;
           const sn = kv.sn !== undefined ? kv.sn : (prev?.sn ?? "");
           let acc = prev?.acc || null;
           if (kv.acc) {
             const parts = kv.acc.split(",").map(Number);
             if (parts.length === 3 && parts.every(Number.isFinite)) acc = parts;
+          }
+          let pose = prev?.pose || "";
+          if (kv.pose !== undefined) {
+            pose = /^[DFULRB]$/.test(kv.pose) ? kv.pose : "";
+          } else if (kv.acc) {
+            pose = classifyMachinePose(acc);
           }
           let hall = prev?.hall || null;
           if (kv.hall) {
@@ -8453,6 +8736,8 @@
             class4,
             shield,
             c4pw,
+            rot180,
+            pose,
             sn,
             acc,
             hall,
@@ -8856,7 +9141,7 @@
             ble.info = mergeStatusFromKv({ origin: reply.kv.origin }, ble.info);
             ble.at = performance.now();
             renderDevice();
-          } else if (/^C4_(?:MODE|SETPW)(?:\s|$)/.test(command)) {
+          } else if (/^C4_(?:MODE|SETPW|RESETPW)(?:\s|$)/.test(command)) {
             ble.info = mergeStatusFromKv(reply.kv, ble.info);
             ble.at = performance.now();
             renderDevice();
@@ -9245,7 +9530,7 @@
             junction: 0.02,
             rapid: 4500,
             sMax: 255,
-            maxFeed: 4500
+            maxFeed: 1200
           };
         }
         window.Cubiio2Core.gcodeSettings = gcodeSettings;
@@ -10412,8 +10697,13 @@
             ? `[Cubiio Mega2560][SN: ${status.sn || MISSING}]`
             : usbOn ? ui("USB 已就緒（僅韌體更新）") : ui("等待裝置資料"));
 
-          // Shield Hall sensor readout: Green Class 1 / Red Class 4 (auto-detected, no voltage)
+          // Shield Hall sensor + machine pose readout: Green "Class1 下" / Red "Class4 前"
           const c4Active = isClass4State(status, available);
+          const poseShort = available ? formatPoseShort(status?.pose) : "";
+          const poseLong = available ? formatPoseLong(status?.pose) : "";
+          const classPoseText = available
+            ? `${c4Active ? "Class4" : "Class1"}${poseShort ? " " + poseShort : ""}`
+            : MISSING;
           const doorReadout = byId("c2-door-readout");
           if (!available) {
             setUiText(byId("c2-door"), () => MISSING);
@@ -10422,17 +10712,17 @@
             doorReadout.title = ui("護目罩霍爾感測器");
             doorReadout.setAttribute("aria-label", ui("護目罩狀態未知"));
           } else if (c4Active) {
-            setUiText(byId("c2-door"), () => "Class 4");
+            setUiText(byId("c2-door"), () => classPoseText);
             doorReadout.dataset.class = "class4";
             doorReadout.dataset.alert = "true";
-            const c4Label = ui("Class 4（未裝護目罩，加工需驗證 4 位密碼）");
+            const c4Label = ui("Class 4（未裝護目罩，加工需驗證 4 位密碼）") + (poseLong ? pair(` · 姿勢：${poseLong}`, ` · Pose: ${poseLong}`) : "");
             doorReadout.title = c4Label;
             doorReadout.setAttribute("aria-label", c4Label);
           } else {
-            setUiText(byId("c2-door"), () => "Class 1");
+            setUiText(byId("c2-door"), () => classPoseText);
             doorReadout.dataset.class = "class1";
             doorReadout.dataset.alert = "false";
-            const c1Label = ui("Class 1（護目罩已安裝）");
+            const c1Label = ui("Class 1（護目罩已安裝）") + (poseLong ? pair(` · 姿勢：${poseLong}`, ` · Pose: ${poseLong}`) : "");
             doorReadout.title = c1Label;
             doorReadout.setAttribute("aria-label", c1Label);
           }
@@ -10498,7 +10788,7 @@
             c4Box.dataset.class = !available ? "" : c4Active ? "class4" : "class1";
             c4ChangePw.disabled = !canControl || working;
             setUiText(c4ChangePw, () => ui(c4PwSet ? "變更密碼" : "設定密碼"));
-            c4Badge.textContent = !available ? MISSING : c4Active ? "CLASS 4" : "CLASS 1";
+            c4Badge.textContent = classPoseText;
             setUiText(c4Hint, () => !available
               ? pair("依護目罩霍爾感測自動判定 Class 1／Class 4；Class 4 加工前須輸入 4 位數字密碼。", "Auto-detects Class 1 / Class 4 via shield Hall sensor; Class 4 requires a 4-digit PIN.")
               : c4Active
@@ -11379,7 +11669,6 @@
           $("project-compute-status").hidden = true;
           clearTimeout(conversionTimer);
           setExportButtons(null);
-          $("project-converted-badge").dataset.visible = "false";
           if (message) setUiText($("project-export-status"), () => message);
         }
         function markProjectChanged() {
@@ -11482,7 +11771,6 @@
           context.restore();
           setUiText($("project-zoom-value"), () => Math.round(view.zoom * 100) + "%");
           setUiText($("project-machine-size"), () => `${machine.name} · ${machine.width} × ${machine.height} mm (±50 mm)`);
-          $("project-converted-badge").dataset.visible = String(showingConversion());
         }
         function resizeProjectCanvas() {
           wrap.style.setProperty("--workspace-ratio", project.machine.width + " / " + project.machine.height);
@@ -12388,7 +12676,7 @@
           });
           vector.routeStats = route.stats;
           vector.paths = route.paths;
-          const feed = Math.min(syncFeedLimit(), Math.max(60, Number($("project-feed").value) || 4500)), power = Math.round(Math.min(100, Math.max(1, Number($("project-power").value) || 100)) * 2.55);
+          const feed = Math.min(syncFeedLimit(), Math.max(60, Number($("project-feed").value) || 1200)), power = Math.round(Math.min(100, Math.max(1, Number($("project-power").value) || 100)) * 2.55);
           const lines = [ "(Cubiio Project)", `(Workspace 100x100mm Center Origin -50..50)`, `(Rapid ${route.stats.beforeMm.toFixed(3)} to ${route.stats.afterMm.toFixed(3)} mm)`, "G21", "G90", `G1 F${feed}` ];
           const x = p => (p.x / pxPerMm - machine.halfWidth).toFixed(3), y = p => (machine.halfHeight - p.y / pxPerMm).toFixed(3);
           let previousX = null, previousY = null, activeLayer = null;
@@ -12625,14 +12913,20 @@
           try {
             await (document.fonts?.ready);
             let converted;
-            if (format === "bmp1" || format === "bmp8") {
-              const bits = format === "bmp1" ? 1 : 8;
-              const pxPerMm = bits === 1 ? BMP_1BIT_PX_PER_MM : BMP_NATIVE_PX_PER_MM;
+            if (format === "bmp1") {
+              const bmpMode = $("project-bmp-mode")?.value || "jarvis";
+              const brightness = Number($("project-brightness")?.value || 0);
+              const contrast = Number($("project-contrast")?.value || 0);
+              const gamma = Number($("project-gamma")?.value || 1);
+              const pxPerMm = BMP_1BIT_PX_PER_MM;
               const composite = renderComposite(pxPerMm);
               const workerResult = await window.Cubiio2Core.compute("raster.bmp", {
                 composite: composite,
-                bits: bits,
+                mode: bmpMode,
                 threshold: threshold,
+                brightness: brightness,
+                contrast: contrast,
+                gamma: gamma,
                 machine: project.machine
               }, {
                 channel: "project",
@@ -12661,7 +12955,12 @@
               const posText = hasOff
                 ? window.Cubiio2Core.pair(`位移 X${fmtSigned(offsetX)}, Y${fmtSigned(offsetY)} mm`, `offset X${fmtSigned(offsetX)}, Y${fmtSigned(offsetY)} mm`)
                 : window.Cubiio2Core.pair("置中 (0, 0)", "centered (0, 0)");
-              converted.status = () => window.Cubiio2Core.pair("已轉檔 ", "Converted ") + result.width.toFixed(1) + " × " + result.height.toFixed(1) + " mm · 8-bit BMP (" + posText + ") · " + (bits === 1 ? "Floyd–Steinberg" : "grayscale");
+              const modeLabel = bmpMode === "floyd"
+                ? "Floyd–Steinberg"
+                : bmpMode === "threshold"
+                  ? window.Cubiio2Core.pair(`黑白門檻 ${threshold}`, `Threshold ${threshold}`)
+                  : "Jarvis";
+              converted.status = () => window.Cubiio2Core.pair("已轉檔 ", "Converted ") + result.width.toFixed(1) + " × " + result.height.toFixed(1) + " mm · 1-bit BMP (" + posText + ") · " + modeLabel;
             } else {
               const options = currentVectorOptions();
               const nativePaths = await collectNativeVectorPaths(VECTOR_PX_PER_MM, options);
@@ -12735,7 +13034,6 @@
           window.Cubiio2Core.cancelCompute("project");
           $("project-compute-status").hidden = true;
           setExportButtons(null);
-          $("project-converted-badge").dataset.visible = "false";
           renderProject();
           clearTimeout(conversionTimer);
           if (project.activeTab !== "output") return;
@@ -12748,6 +13046,8 @@
         }
         function updateOutputOptions() {
           const format = $("project-output-format").value;
+          const isBmp = format === "bmp1";
+          const bmpMode = $("project-bmp-mode")?.value || "jarvis";
           const isVector = format === "svg" || format === "gcode";
           const isGcode = format === "gcode";
           $("project-fill-settings").hidden = !isVector;
@@ -12755,12 +13055,14 @@
           const hasRaster = orderedLayers().some(isRasterLayer);
           const resRow = $("project-resolution-row");
           if (resRow) resRow.hidden = isGcode;
+          const bmpOptions = $("project-bmp-options");
+          if (bmpOptions) bmpOptions.hidden = !isBmp;
           $("project-vector-options").hidden = !isVector || (isGcode && !hasRaster);
-          $("project-binary-options").hidden = format === "bmp8" || isVector && !hasRaster;
+          $("project-binary-options").hidden = isBmp ? (bmpMode !== "threshold") : (!isVector || !hasRaster);
           $("project-gcode-fields").hidden = !isGcode;
           const binaryNote = $("project-binary-note");
-          binaryNote.hidden = format !== "bmp1";
-          setUiText(binaryNote, () => document.documentElement.lang === "en" ? "0.1 mm/pixel (~254 DPI) · Floyd–Steinberg 8-bit dither BMP; black dots are laser engraving pixels." : ui("0.1 mm/pixel · 黑色區域出光"));
+          binaryNote.hidden = !(isBmp && bmpMode === "threshold");
+          setUiText(binaryNote, () => document.documentElement.lang === "en" ? "0.1 mm/pixel (~254 DPI) · Pure 1-bit threshold BMP; black pixels are laser-on." : ui("0.1 mm/pixel · 黑色區域出光"));
           const centerlineEnabled = $("project-centerline").getAttribute("aria-pressed") === "true";
           document.querySelectorAll("[data-raster-vector-option]").forEach(element => {
             element.hidden = isVector && (!hasRaster || element.id === "project-centerline-width-row" && !centerlineEnabled);
@@ -12931,6 +13233,19 @@
           updateOutputOptions();
           scheduleConversion();
         });
+        $("project-bmp-mode")?.addEventListener("change", () => {
+          updateOutputOptions();
+          scheduleConversion();
+        });
+        $("project-tone-reset")?.addEventListener("click", () => {
+          $("project-brightness").value = "0";
+          $("project-contrast").value = "0";
+          $("project-gamma").value = "1";
+          setUiText($("project-brightness-value"), () => "0");
+          setUiText($("project-contrast-value"), () => "0");
+          setUiText($("project-gamma-value"), () => "1.00");
+          scheduleConversion();
+        });
         $("project-centerline").addEventListener("click", () => {
           const enabled = $("project-centerline").getAttribute("aria-pressed") !== "true";
           $("project-centerline").setAttribute("aria-pressed", String(enabled));
@@ -12938,6 +13253,9 @@
           scheduleConversion();
         });
         const liveOptions = {
+          "project-brightness": [ "project-brightness-value", value => (Number(value) > 0 ? `+${value}` : String(value)) ],
+          "project-contrast": [ "project-contrast-value", value => (Number(value) > 0 ? `+${value}` : String(value)) ],
+          "project-gamma": [ "project-gamma-value", value => Number(value).toFixed(2) ],
           "project-threshold": [ "project-threshold-value", value => value ],
           "project-noise": [ "project-noise-value", value => `${value} px` ],
           "project-resolution": [ "project-resolution-value", value => `${Number(value).toFixed(1)} mm` ],
@@ -13118,7 +13436,7 @@
           };
         }
         function syncFeedLimit() {
-          const limit = 4500, input = $("project-feed");
+          const limit = 1200, input = $("project-feed");
           input.max = String(limit);
           input.min = "60";
           if (Number(input.value) > limit) input.value = String(limit);
@@ -13221,6 +13539,10 @@
           },
           files: {
             title: text("檔案管理", "File management"),
+            total: 1
+          },
+          class4pin: {
+            title: text("Class4 安全碼", "Class 4 Security Code"),
             total: 1
           },
           firmware: {
@@ -13414,9 +13736,24 @@
           }
         }
 
-        // --- File Management (SD_MOUNT / SD_LIST / GCHECK / BSELECT) ---
+        // --- File Management (SD_MOUNT / SD_LIST / GCHECK / BSELECT / SD_DEL / SD_DEL_ALL) ---
         async function fileAction(action) {
           if (state.busy) return;
+          if (action === "files-delete") {
+            if (!state.fileSelected) return;
+            const ok = window.confirm(text(
+              `確定要刪除 SD 卡中的「${state.fileSelected}」嗎？此操作無法復原。`,
+              `Delete "${state.fileSelected}" from SD card? This cannot be undone.`
+            ));
+            if (!ok) return;
+          } else if (action === "files-delete-all") {
+            if (!state.fileRows.length) return;
+            const ok = window.confirm(text(
+              `確定要刪除 /CUBIIO 目錄內全部 ${state.fileRows.length} 個加工檔案嗎？（Class 4 安全碼設定會保留，此操作無法復原。）`,
+              `Delete all ${state.fileRows.length} machining files in /CUBIIO? (Class 4 PIN config is preserved; this cannot be undone.)`
+            ));
+            if (!ok) return;
+          }
           state.busy = true;
           renderStep();
           try {
@@ -13445,6 +13782,66 @@
                   `Verified G-code: ${r.kv.file || name} · ${Number(r.kv.size || 0).toLocaleString()} bytes`
                 ));
               }
+            } else if (action === "files-delete" && state.fileSelected) {
+              const name = state.fileSelected;
+              await deviceCommand("SD_DEL " + name, 12000);
+              state.fileRows = await window.Cubiio2Device.listSd(null, { includeAll: true });
+              state.fileSelected = state.fileRows[0]?.name || "";
+              setStatus(() => text(`已刪除檔案：${name}。`, `Deleted file: ${name}.`));
+            } else if (action === "files-delete-all") {
+              const r = await deviceCommand("SD_DEL_ALL", 30000);
+              state.fileRows = await window.Cubiio2Device.listSd(null, { includeAll: true });
+              state.fileSelected = state.fileRows[0]?.name || "";
+              const cnt = Number(r?.kv?.deleted);
+              setStatus(() => text(
+                `已清除全部檔案（共刪除 ${Number.isFinite(cnt) ? cnt : 0} 個檔案）。`,
+                `Cleared all files (${Number.isFinite(cnt) ? cnt : 0} deleted).`
+              ));
+            }
+          } catch (error) {
+            setStatus(() => window.Cubiio2Device?.errorText?.(error) || error?.message || String(error));
+          } finally {
+            state.busy = false;
+            renderStep();
+          }
+        }
+
+        // --- Class 4 Security Code (C4_SETPW / C4_RESETPW) ---
+        async function class4PinAction(action) {
+          if (state.busy) return;
+          let oldPin = "", newPin = "", confPin = "";
+          if (action === "c4-change") {
+            oldPin = String(byId("c2-mnt-c4-old")?.value || "").trim();
+            newPin = String(byId("c2-mnt-c4-new")?.value || "").trim();
+            confPin = String(byId("c2-mnt-c4-confirm")?.value || "").trim();
+            const isPin = v => /^\d{4}$/.test(v);
+            if (!isPin(oldPin) || !isPin(newPin) || !isPin(confPin)) {
+              setStatus(() => text("請輸入正確的 4 位數字安全碼（0000～9999）。", "Enter a valid 4-digit security code (0000–9999)."));
+              return;
+            }
+            if (newPin !== confPin) {
+              setStatus(() => text("兩次輸入的新安全碼不一致。", "New security code confirmation does not match."));
+              return;
+            }
+          } else if (action === "c4-reset") {
+            const ok = window.confirm(text(
+              "確定要將 Class 4 安全碼重設為預設值「0000」嗎？",
+              "Reset Class 4 security code back to default \"0000\"?"
+            ));
+            if (!ok) return;
+          }
+          state.busy = true;
+          renderStepPreservingInputs();
+          try {
+            ensureBleIdle();
+            if (action === "c4-change") {
+              await deviceCommand(`C4_SETPW ${oldPin} ${newPin}`, 15000);
+              await deviceCommand("STATUS", 6000).catch(() => {});
+              setStatus(() => text("Class 4 安全碼已修改並儲存至 SD 卡。", "Class 4 security code updated and saved to SD card."));
+            } else if (action === "c4-reset") {
+              await deviceCommand("C4_RESETPW", 15000);
+              await deviceCommand("STATUS", 6000).catch(() => {});
+              setStatus(() => text("Class 4 安全碼已重設為 0000。", "Class 4 security code has been reset to 0000."));
             }
           } catch (error) {
             setStatus(() => window.Cubiio2Device?.errorText?.(error) || error?.message || String(error));
@@ -13582,7 +13979,9 @@
         function engineeringStep() {
           const snap = window.Cubiio2Device?.snapshot?.() || {};
           const connected = deviceStatus().ble && !state.busy;
-          const accText = snap.acc ? snap.acc.join(", ") : "—";
+          const poseNames = { D: text("下", "Down"), F: text("前", "Front"), U: text("上", "Up"), L: text("左", "Left"), R: text("右", "Right"), B: text("後", "Back") };
+          const poseSuffix = snap.pose && poseNames[snap.pose] ? ` (${poseNames[snap.pose]})` : "";
+          const accText = snap.acc ? `${snap.acc.join(", ")}${poseSuffix}` : (poseSuffix ? poseSuffix.trim() : "—");
           const hallText = snap.hall ? `${snap.hall.shieldV.toFixed(2)} V / X=${snap.hall.x} / Y=${snap.hall.y}` : "—";
           const origText = snap.origin ? `X=${snap.origin.x.toFixed(1)}, Y=${snap.origin.y.toFixed(1)}` : "—";
           const tempText = Number.isFinite(snap.temp) ? `${snap.temp.toFixed(1)} °C / ${Number(snap.limit ?? 50).toFixed(1)} °C` : "—";
@@ -13631,7 +14030,7 @@
           return `
           <div class="maintenance-step">
             <h3>${text("SD 卡 /CUBIIO 目錄（SD_MOUNT / SD_LIST）", "SD card /CUBIIO folder (SD_MOUNT / SD_LIST)")}</h3>
-            <p>${text("Mega 2560 韌體使用 MicroSD /CUBIIO 目錄（FAT 8.3 檔名）。可重新掛載卡片、列舉檔案或驗證選取檔案。", "Mega 2560 firmware uses MicroSD /CUBIIO (FAT 8.3 filenames). Remount, list, or inspect files.")}</p>
+            <p>${text("管理 MicroSD /CUBIIO 目錄內的加工檔案，可重新掛載卡片、列舉、檢查或刪除檔案。", "Manage machining files in MicroSD /CUBIIO: remount, list, inspect, or delete files.")}</p>
             <div class="maintenance-actions">
               <button class="action-button" type="button" data-action="files-list" ${ready ? "" : "disabled"}>${text("讀取 /CUBIIO 清單", "List /CUBIIO")}</button>
               <button class="action-button" type="button" data-action="files-mount" ${ready ? "" : "disabled"}>${text("重新掛載 SD 卡", "Remount SD")}</button>
@@ -13644,7 +14043,52 @@
             </select>
             <div class="maintenance-actions">
               <button class="action-button primary" type="button" data-action="files-inspect" ${ready && state.fileSelected ? "" : "disabled"}>${text("檢查檔案 (GCHECK / BSELECT)", "Inspect file (GCHECK / BSELECT)")}</button>
+              <button class="action-button danger" type="button" data-action="files-delete" ${ready && state.fileSelected ? "" : "disabled"}>${text("刪除檔案", "Delete file")}</button>
+              <button class="action-button danger" type="button" data-action="files-delete-all" ${ready && state.fileRows.length ? "" : "disabled"}>${text("全部刪除", "Delete all")}</button>
             </div>
+          </div>`;
+        }
+
+        function class4PinStep() {
+          const snap = window.Cubiio2Device?.snapshot?.();
+          const ready = deviceStatus().ble && !state.busy && !snap?.work;
+          const isConfigured = Boolean(snap?.c4pw);
+          return `
+          <div class="maintenance-step engineering-step">
+            <section class="engineering-group">
+              <h3>${text("修改安全碼", "Change Security Code")}</h3>
+              <div class="maintenance-result" style="border-color: var(--danger); color: var(--danger); font-weight: 600">
+                ${text("請詳細閱讀說明書及雷射安全官LSO訓練手冊後再開始使用", "Please read the user manual and Laser Safety Officer (LSO) training manual carefully before use.")}
+              </div>
+              <p class="mt-2">${isConfigured
+                ? text("目前狀態：已設定自訂 4 位數安全碼（儲存於 SD 卡）。", "Status: Custom 4-digit security code configured (saved on SD card).")
+                : text("目前狀態：預設安全碼 0000（尚未變更）。", "Status: Default security code 0000 (not yet changed).")}</p>
+              <div class="engineering-grid">
+                <div>
+                  <label for="c2-mnt-c4-old" class="field-label">${text("目前／預設安全碼（4 位數字）", "Current / Default code (4 digits)")}</label>
+                  <input id="c2-mnt-c4-old" class="form-control pin-input" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000" value="${isConfigured ? "" : "0000"}" ${ready ? "" : "disabled"}>
+                </div>
+                <div>
+                  <label for="c2-mnt-c4-new" class="field-label">${text("新安全碼（4 位數字）", "New code (4 digits)")}</label>
+                  <input id="c2-mnt-c4-new" class="form-control pin-input" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" ${ready ? "" : "disabled"}>
+                </div>
+                <div>
+                  <label for="c2-mnt-c4-confirm" class="field-label">${text("確認新安全碼（4 位數字）", "Confirm new code (4 digits)")}</label>
+                  <input id="c2-mnt-c4-confirm" class="form-control pin-input" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" ${ready ? "" : "disabled"}>
+                </div>
+              </div>
+              <div class="maintenance-actions">
+                <button class="action-button primary" type="button" data-action="c4-change" ${ready ? "" : "disabled"}>${text("修改安全碼", "Change security code")}</button>
+              </div>
+            </section>
+
+            <section class="engineering-group">
+              <h3>${text("重設安全碼", "Reset Security Code")}</h3>
+              <p>${text("將 SD 卡內的 Class 4 安全碼改寫回預設值「0000」。", "Resets the Class 4 security code on the SD card back to \"0000\".")}</p>
+              <div class="maintenance-actions">
+                <button class="action-button danger" type="button" data-action="c4-reset" ${ready ? "" : "disabled"}>${text("重設安全碼", "Reset to 0000")}</button>
+              </div>
+            </section>
           </div>`;
         }
 
@@ -13711,11 +14155,12 @@
             state.flow === "zero" ? zeroStep()
             : state.flow === "engineering" ? engineeringStep()
             : state.flow === "files" ? fileManagerStep()
+            : state.flow === "class4pin" ? class4PinStep()
             : firmwareStep();
         }
 
         function openFlow(flow) {
-          if (![ "zero", "engineering", "files", "firmware" ].includes(flow)) return;
+          if (![ "zero", "engineering", "files", "class4pin", "firmware" ].includes(flow)) return;
           const snap = window.Cubiio2Device?.snapshot?.();
           if (flow === "zero" && snap?.work) {
             setStatus(() => text("加工中無法校正零點。", "Zero calibration is unavailable while machining."));
@@ -13751,6 +14196,9 @@
           byId("maintenance-flow").hidden = false;
           setStatus(() => text("尚未執行任何機器指令。", "No machine command has been executed."));
           renderStep();
+          if (flow === "files" && deviceStatus().ble && deviceStatus().ready && !snap?.work) {
+            fileAction("files-list");
+          }
         }
 
         function closeFlow() {
@@ -13823,6 +14271,10 @@
             await fileAction(action);
             return;
           }
+          if (action.startsWith("c4-")) {
+            await class4PinAction(action);
+            return;
+          }
           switch (action) {
             case "zero-start":
               await startZeroCalibration();
@@ -13865,7 +14317,7 @@
         document.addEventListener("cubiio2-device-status", () => {
           if (!state.flow) return;
           updateConnectionBadge();
-          if (state.flow === "engineering" && !state.busy) {
+          if ((state.flow === "engineering" || state.flow === "class4pin") && !state.busy) {
             renderStepPreservingInputs();
           } else if (state.flow === "zero" && state.step === 1 && !state.busy) {
             syncHallFromSnapshot();
