@@ -8496,7 +8496,9 @@
         };
         const usb = {
           port: null,
-          label: ""
+          link: null,
+          label: "",
+          epoch: 0
         };
 
         let requestId = 0;
@@ -8546,11 +8548,17 @@
         function info() {
           return ble.info;
         }
+        function usbConnected() {
+          return Boolean(usb.link && !usb.link.closed);
+        }
+        function transportConnected() {
+          return Boolean(ble.link?.connected || usbConnected());
+        }
         function bleReady() {
-          return Boolean(ble.link?.connected && ble.info);
+          return Boolean(transportConnected() && ble.info);
         }
         function fresh() {
-          return Boolean(ble.link?.connected && ble.info && performance.now() - ble.at < (ble.info.work ? 24000 : 18000));
+          return Boolean(transportConnected() && ble.info && performance.now() - ble.at < (ble.info.work ? 24000 : 18000));
         }
         function isGcodeName(name) {
           return /\.(gcode|nc|txt)$/i.test(name || "");
@@ -8710,14 +8718,17 @@
           const laserFlag = Boolean(stateBits & (1 << 1));
           const laserPowerFlag = Boolean(stateBits & (1 << 2));
           const shieldAbort = Boolean(stateBits & (1 << 5));
+          const accAbort = Boolean(stateBits & (1 << 6));
+          const tiltAbort = Boolean(stateBits & (1 << 7));
           const tempAbort = Boolean(stateBits & (1 << 9));
           const adjFlag = Boolean(stateBits & (1 << 14));
           const abortFlag = Boolean(stateBits & (1 << 15));
           const pauseFlag = Boolean(stateBits & (1 << 16));
           const previewing = work && adjFlag;
-          const thermalPaused = tempAbort;
-          const manualPaused = pause && !tempAbort;
-          const thermalResumeReady = Number.isFinite(temp) && temp <= limit - 3.0;
+          const thermalPaused = work && tempAbort;
+          const vibrationPaused = work && (accAbort || tiltAbort);
+          const manualPaused = work && pause && !thermalPaused && !vibrationPaused;
+          const thermalResumeReady = Number.isFinite(temp) && temp <= limit - 5.0;
 
           if (file) {
             if (isBitmapName(file)) currentJobType = "bmp";
@@ -8747,12 +8758,15 @@
             laserFlag,
             laserPowerFlag,
             shieldAbort,
+            accAbort,
+            tiltAbort,
             tempAbort,
             adjFlag,
             abortFlag,
             pauseFlag,
             previewing,
             thermalPaused,
+            vibrationPaused,
             manualPaused,
             thermalResumeReady,
             jobType: currentJobType
@@ -9123,10 +9137,18 @@
           if (uploadRunning && !/^(?:STATUS|FAST|HELLO|UP_[A-Z]+|ALL_OFF|LOFF|GSTOP|RSTOP)(?: |$)/.test(command)) {
             throw makeUiError(() => ui("檔案上傳中，請等待完成。"));
           }
-          if (!ble.link?.connected) throw makeUiError(() => ui("請先使用 BLE 連線。"));
-          const link = ble.link, epoch = ble.epoch;
-          const reply = await link.request(command, timeout);
-          if (ble.link !== link || ble.epoch !== epoch) throw new Error("BLE_DISCONNECTED");
+          let reply;
+          if (ble.link?.connected) {
+            const link = ble.link, epoch = ble.epoch;
+            reply = await link.request(command, timeout);
+            if (ble.link !== link || ble.epoch !== epoch) throw new Error("BLE_DISCONNECTED");
+          } else if (usbConnected()) {
+            const link = usb.link, epoch = usb.epoch;
+            reply = await link.request(command, timeout);
+            if (usb.link !== link || usb.epoch !== epoch) throw new Error("USB_TIMEOUT");
+          } else {
+            throw makeUiError(() => pair("請先透過 BLE 或 USB 連線 Cubiio。", "Connect Cubiio via BLE or USB first."));
+          }
 
           // Update cached machine status when reply contains telemetry fields
           if (/^(?:HELLO|STATUS|FAST)(?:\s|$)/.test(command)) {
@@ -9213,10 +9235,12 @@
             const link = ble.link;
             ble.epoch++;
             ble.link = null;
-            ble.info = null;
-            ble.at = -Infinity;
-            ble.polling = false;
-            ble.pollCount = 0;
+            if (!usbConnected()) {
+              ble.info = null;
+              ble.at = -Infinity;
+              ble.polling = false;
+              ble.pollCount = 0;
+            }
             ble.deviceName = "";
             if (link) await link.close().catch(() => {});
             setMessage(() => ui("BLE 連線已中斷。"));
@@ -9227,37 +9251,97 @@
           }
         }
 
-        // --- USB Connection: STRICTLY for ATmega2560 Firmware Update (.hex) ---
+        // --- USB Connection: Fast SD Upload, Live Status/Control, SD Management & Firmware Update ---
         async function selectUsbPort() {
           if (busy || uploadRunning) return false;
           if (!navigator.serial) {
-            setMessage(() => ui("此瀏覽器不支援 Web Serial（USB 韌體更新需要 Chrome／Edge）。"), true);
+            setMessage(() => ui("此瀏覽器不支援 Web Serial（USB 連線需要 Chrome／Edge）。"), true);
             return false;
           }
+          let port;
           try {
-            const port = await navigator.serial.requestPort();
-            const portInfo = port.getInfo?.() || {};
-            const vidPid = portInfo.usbVendorId ? `VID:${portInfo.usbVendorId.toString(16).padStart(4, "0")} PID:${(portInfo.usbProductId || 0).toString(16).padStart(4, "0")}` : "COM";
-            usb.port = port;
-            usb.label = vidPid;
-            setMessage(() => ui("USB 連接埠已選擇，可用於高速傳檔或韌體更新。"));
-            renderDevice();
-            return true;
+            port = await navigator.serial.requestPort();
           } catch (error) {
             setMessage(() => errText(error), true);
             return false;
+          }
+          const portInfo = port.getInfo?.() || {};
+          const vidPid = portInfo.usbVendorId ? `VID:${portInfo.usbVendorId.toString(16).padStart(4, "0")} PID:${(portInfo.usbProductId || 0).toString(16).padStart(4, "0")}` : "COM";
+
+          busy = true;
+          renderDevice();
+          let link = null;
+          try {
+            if (usb.link) {
+              const prev = usb.link;
+              usb.epoch++;
+              usb.link = null;
+              await prev.close().catch(() => {});
+            }
+            usb.port = port;
+            usb.label = vidPid;
+            usb.epoch++;
+            const curEpoch = usb.epoch;
+            if (byId("c2-connection-dialog")?.open) byId("c2-connection-dialog").close();
+            setMessage(() => pair("正在開啟 USB 連線並等待機台就緒…", "Opening USB serial and waiting for board..."));
+            link = new UsbSerialLink(port);
+            const helloReply = await link.open();
+            if (usb.epoch !== curEpoch || usb.port !== port) {
+              await link.close().catch(() => {});
+              return false;
+            }
+            usb.link = link;
+            ble.info = mergeStatusFromKv(helloReply.kv, ble.info);
+            ble.at = performance.now();
+            ble.pollCount = 1;
+            setMessage(() => pair("USB 已連線", "USB connected") + (ble.info?.sn ? ` · ${ble.info.sn}` : ` (${vidPid})`));
+            renderDevice();
+            listSd().catch(() => {});
+            return true;
+          } catch (error) {
+            if (link) await link.close().catch(() => {});
+            if (usb.link === link) usb.link = null;
+            // Keep usb.port available so STK500v2 firmware flashing still works even if board has no valid firmware
+            setMessage(() => pair(
+              `USB 連接埠已選擇 (${vidPid})，未收到韌體回應（仍可供 USB 韌體燒錄使用）。`,
+              `USB port selected (${vidPid}); no firmware reply (still usable for USB firmware flashing).`
+            ));
+            renderDevice();
+            return true;
+          } finally {
+            busy = false;
+            renderDevice();
           }
         }
 
         async function releaseUsbPort() {
           if (busy || uploadRunning) return;
-          if (usb.port) {
-            try { await usb.port.close(); } catch (_) {}
-          }
-          usb.port = null;
-          usb.label = "";
-          setMessage(() => ui("USB 連接埠已釋放。"));
+          busy = true;
           renderDevice();
+          try {
+            const link = usb.link;
+            const port = usb.port;
+            usb.epoch++;
+            usb.link = null;
+            usb.port = null;
+            usb.label = "";
+            if (link) {
+              await link.close().catch(() => {});
+            } else if (port) {
+              try { await port.close(); } catch (_) {}
+            }
+            if (!ble.link?.connected) {
+              ble.info = null;
+              ble.at = -Infinity;
+              ble.polling = false;
+              ble.pollCount = 0;
+            }
+            setMessage(() => ui("USB 連接埠已釋放。"));
+          } finally {
+            busy = false;
+            renderDevice();
+            if (byId("c2-connection-dialog")?.open) byId("c2-connection-dialog").close();
+          }
         }
 
         class UsbSerialLink {
@@ -9270,6 +9354,7 @@
             this.rxBuffer = "";
             this.rxDecoder = new TextDecoder();
             this._readTask = null;
+            this._queue = Promise.resolve();
           }
 
           async open() {
@@ -9281,24 +9366,24 @@
             this._readTask = this._readLoop();
             // Mega2560 USB DTR auto-reset boots in ~1.6-2.0s; wait & probe HELLO
             await delay(1600);
-            let synced = false;
+            let helloReply = null;
             for (let i = 0; i < 6; i++) {
-              if (this.closed || uploadCancelled) throw makeUiError(() => ui("已取消上傳。"));
+              if (this.closed || (uploadRunning && uploadCancelled)) throw makeUiError(() => ui("已取消上傳。"));
               try {
                 await this.writer.write(encoder.encode("\n"));
                 await delay(60);
-                await this.request("HELLO", 1800);
-                synced = true;
+                helloReply = await this.request("HELLO", 1800);
                 break;
               } catch (_) {
                 await delay(450);
               }
             }
-            if (!synced) {
+            if (!helloReply) {
               const err = new Error("USB_TIMEOUT");
               err.code = "USB_TIMEOUT";
               throw err;
             }
+            return helloReply;
           }
 
           async _readLoop() {
@@ -9334,27 +9419,53 @@
                 if (this.rxBuffer.length > 65536) this.rxBuffer = "";
               }
             } catch (_) {}
+            if (!this.closed) {
+              this.closed = true;
+              for (const item of this.pending.values()) {
+                clearTimeout(item.timer);
+                item.reject(new Error("USB_TIMEOUT"));
+              }
+              this.pending.clear();
+              if (usb.link === this) {
+                usb.link = null;
+                if (!ble.link?.connected) {
+                  ble.info = null;
+                  ble.at = -Infinity;
+                }
+                renderDevice();
+              }
+            }
           }
 
-          async request(command, timeout = 8000) {
-            if (this.closed || !this.writer) throw new Error("USB_TIMEOUT");
-            const id = nextId();
-            const parts = command.trim().split(/\s+/);
-            const cmdName = parts.shift();
-            const line = cmdName + " " + id + (parts.length ? " " + parts.join(" ") : "") + "\n";
-            return this._sendAndWait(id, encoder.encode(line), timeout);
+          request(command, timeout = 8000) {
+            const run = () => {
+              if (this.closed || !this.writer) return Promise.reject(new Error("USB_TIMEOUT"));
+              const id = nextId();
+              const parts = command.trim().split(/\s+/);
+              const cmdName = parts.shift();
+              const line = cmdName + " " + id + (parts.length ? " " + parts.join(" ") : "") + "\n";
+              return this._sendAndWait(id, encoder.encode(line), timeout);
+            };
+            const task = this._queue.then(run, run);
+            this._queue = task.catch(() => {});
+            return task;
           }
 
-          async requestBinary(headerCmd, payloadBytes, timeout = 10000) {
-            if (this.closed || !this.writer) throw new Error("USB_TIMEOUT");
-            const id = nextId();
-            const parts = headerCmd.trim().split(/\s+/);
-            const cmdName = parts.shift();
-            const header = encoder.encode(cmdName + " " + id + (parts.length ? " " + parts.join(" ") : "") + "\n");
-            const frame = new Uint8Array(header.length + payloadBytes.length);
-            frame.set(header, 0);
-            frame.set(payloadBytes, header.length);
-            return this._sendAndWait(id, frame, timeout);
+          requestBinary(headerCmd, payloadBytes, timeout = 10000) {
+            const run = () => {
+              if (this.closed || !this.writer) return Promise.reject(new Error("USB_TIMEOUT"));
+              const id = nextId();
+              const parts = headerCmd.trim().split(/\s+/);
+              const cmdName = parts.shift();
+              const header = encoder.encode(cmdName + " " + id + (parts.length ? " " + parts.join(" ") : "") + "\n");
+              const frame = new Uint8Array(header.length + payloadBytes.length);
+              frame.set(header, 0);
+              frame.set(payloadBytes, header.length);
+              return this._sendAndWait(id, frame, timeout);
+            };
+            const task = this._queue.then(run, run);
+            this._queue = task.catch(() => {});
+            return task;
           }
 
           async _sendAndWait(id, frameBytes, timeout) {
@@ -9404,8 +9515,18 @@
         navigator.serial?.addEventListener?.("disconnect", event => {
           const port = event.port || event.target;
           if (usb.port && port === usb.port) {
+            const oldLink = usb.link;
+            usb.epoch++;
+            usb.link = null;
             usb.port = null;
             usb.label = "";
+            if (oldLink) oldLink.close().catch(() => {});
+            if (!ble.link?.connected) {
+              ble.info = null;
+              ble.at = -Infinity;
+              ble.polling = false;
+              ble.pollCount = 0;
+            }
             renderDevice();
           }
         });
@@ -9432,16 +9553,22 @@
           flashProgress = onProgress;
           renderDevice();
           try {
-            // Gracefully release BLE if connected (Mega2560 will reboot during flashing)
+            // Gracefully release BLE & persistent USB serial link before STK500v2 flashing
+            if (usb.link) {
+              const oldUsb = usb.link;
+              usb.epoch++;
+              usb.link = null;
+              await oldUsb.close().catch(() => {});
+            }
             if (ble.link?.connected) {
               const oldBle = ble.link;
               ble.epoch++;
               ble.link = null;
-              ble.info = null;
-              ble.at = -Infinity;
               ble.deviceName = "";
               await oldBle.close().catch(() => {});
             }
+            ble.info = null;
+            ble.at = -Infinity;
             const result = await window.Cubiio2FlashLibrary.flashMega2560Hex(usb.port, hexText, (label, percent) => {
               stage(label, percent);
             });
@@ -10344,6 +10471,9 @@
 
         async function uploadSelectedFile() {
           if (!localBytes || !localType || uploadRunning) return;
+          if (!ble.link?.connected && usb.port) {
+            return uploadSelectedFileViaUsb();
+          }
           const remoteName = localUploadName;
           uploadRunning = true;
           uploadCancelled = false;
@@ -10396,15 +10526,18 @@
           const remoteName = localUploadName;
           uploadRunning = true;
           uploadCancelled = false;
-          let usbLink = null;
+          const reuseLink = usbConnected();
+          let usbLink = reuseLink ? usb.link : null;
           try {
             const { bytes: uploadBytes, savedPct, format } = prepareUploadPayload(localBytes, localType);
             const tag = [format, savedPct > 0 ? `-${savedPct}%` : ""].filter(Boolean).join(" ");
             setUploadActivity(remoteName, 0, uploadBytes.length, 0, tag, "USB");
             renderDevice();
-            setUiText(byId("c2-file-info"), () => pair("正在開啟 USB 連線並等待機台就緒…", "Opening USB serial and waiting for board..."));
-            usbLink = new UsbSerialLink(usb.port);
-            await usbLink.open();
+            if (!usbLink) {
+              setUiText(byId("c2-file-info"), () => pair("正在開啟 USB 連線並等待機台就緒…", "Opening USB serial and waiting for board..."));
+              usbLink = new UsbSerialLink(usb.port);
+              await usbLink.open();
+            }
             const t0 = performance.now();
             await transferFileViaUsb(usbLink, uploadBytes, remoteName, (done, total, rate) => {
               byId("c2-upload-progress").style.width = ((done / total) * 100).toFixed(1) + "%";
@@ -10426,17 +10559,17 @@
             setFileAlert(() => errText(error));
             setMessage(() => errText(error), true);
           } finally {
-            if (usbLink) await usbLink.close().catch(() => {});
+            if (usbLink && !reuseLink) await usbLink.close().catch(() => {});
             uploadRunning = false;
             uploadActivity = null;
             renderDevice();
-            if (ble.link?.connected) listSd(remoteName).catch(() => {});
+            if (transportConnected()) listSd(remoteName).catch(() => {});
           }
         }
 
         // --- SD Card Listing (SD_MOUNT + SD_LIST) ---
         async function listSd(preferred, { includeAll = false } = {}) {
-          if (sdListing || !ble.link?.connected) return [];
+          if (sdListing || !transportConnected()) return [];
           sdListing = true;
           renderDevice();
           const previous = preferred || byId("c2-sd-files").value;
@@ -10622,7 +10755,18 @@
             tone = "idle";
           } else if (status.thermalPaused) {
             title = ui("溫度保護暫停");
-            detail = `${status.temp.toFixed(1)} °C / ${status.limit.toFixed(1)} °C`;
+            const resumeAt = (Number(status.limit || 50) - 5).toFixed(1);
+            detail = pair(
+              `${status.temp.toFixed(1)} °C / ${status.limit.toFixed(1)} °C · 降至 ${resumeAt} °C 自動繼續`,
+              `${status.temp.toFixed(1)} °C / ${status.limit.toFixed(1)} °C · Auto-resumes at ${resumeAt} °C`
+            );
+            tone = "warning";
+          } else if (status.vibrationPaused) {
+            title = pair("震動保護暫停", "Vibration pause");
+            detail = pair(
+              "偵測到震動／傾倒已原地暫停，確認安全後請按「繼續」接續加工。",
+              "Shock/tilt detected; paused in place. Check setup and click Resume to continue."
+            );
             tone = "warning";
           } else if (status.err) {
             title = ui("警告／錯誤");
@@ -10634,7 +10778,7 @@
             tone = "active";
           } else if (status.work && status.pause) {
             title = ui("已暫停");
-            detail = status.file || "";
+            detail = (status.file ? `${status.file} · ` : "") + pair("按「繼續」從暫停處接續加工。", "Click Resume to continue from paused position.");
             tone = "warning";
           } else if (status.work) {
             title = ui("加工中");
@@ -10670,9 +10814,9 @@
 
           const canControl = available && !busy && !uploadRunning;
           const working = Boolean(status?.work);
-          const paused = Boolean(status?.pause || status?.thermalPaused);
+          const paused = Boolean(status?.pause || status?.thermalPaused || status?.vibrationPaused);
 
-          byId("c2-connection-dot").dataset.on = String(bleOn && available);
+          byId("c2-connection-dot").dataset.on = String((bleOn && available) || usbOn);
           const connLabel = bleOn && usbOn ? "BLE／USB" : bleOn ? "BLE" : usbOn ? "USB" : ui("未連線");
           setUiText(byId("c2-connection-label"), () => connLabel);
           byId("c2-connect").setAttribute("aria-label", ui`連線狀態：${connLabel}`);
@@ -10688,14 +10832,16 @@
             ? pair(`已連線：${ble.deviceName || "BLE"}${status?.sn ? " · SN " + status.sn : ""}`, `Connected: ${ble.deviceName || "BLE"}${status?.sn ? " · SN " + status.sn : ""}`)
             : ui("透過 HC-08 / HM-10 BLE 連線執行完整機台控制、檔案上傳、加工與零點校正。"));
 
-          setUiText(byId("c2-usb-info"), () => usbOn
-            ? pair(`已選擇 USB 連接埠 (${usb.label})，僅供 ATmega2560 韌體燒錄使用。`, `USB port selected (${usb.label}), reserved for ATmega2560 firmware flashing only.`)
-            : ui("USB 連線（ATmega16U2）僅用於燒錄 ATmega2560 韌體（.hex）；一般控制請使用 BLE。"));
+          setUiText(byId("c2-usb-info"), () => usbConnected()
+            ? pair(`已連線 USB (${usb.label}${status?.sn ? " · SN " + status.sn : ""})，支援高速傳檔、機台控制、SD 管理與韌體更新。`, `USB connected (${usb.label}${status?.sn ? " · SN " + status.sn : ""}): fast SD upload, machine control, SD management & firmware update.`)
+            : usbOn
+              ? pair(`已選擇 USB 連接埠 (${usb.label})，可用於高速傳檔至 SD 與韌體更新。`, `USB port selected (${usb.label}) for fast SD upload and firmware flashing.`)
+              : pair("USB 連線（ATmega16U2）支援高速傳檔至 SD、機台狀態檢視、SD 管理與韌體燒錄。", "USB serial (ATmega16U2) supports fast SD upload, live status/control, SD management & firmware flashing."));
 
           // Machine info readout
           setUiText(byId("c2-machine-info"), () => available
             ? `[Cubiio Mega2560][SN: ${status.sn || MISSING}]`
-            : usbOn ? ui("USB 已就緒（僅韌體更新）") : ui("等待裝置資料"));
+            : usbOn ? ui("USB 已就緒（高速傳檔／韌體更新）") : ui("等待裝置資料"));
 
           // Shield Hall sensor + machine pose readout: Green "Class1 下" / Red "Class4 前"
           const c4Active = isClass4State(status, available);
@@ -10774,8 +10920,9 @@
           setUiText(byId("c2-run-file-label"), () => runActionText);
           byId("c2-pause").disabled = !canControl || !working || paused || Boolean(status?.previewing);
           byId("c2-stop").disabled = !available || (!working && !status?.laserFlag);
-          byId("c2-retry").hidden = !(available && status?.err);
-          byId("c2-retry").disabled = !canControl || !status?.err;
+          const showRetry = Boolean(available && status?.err && !status?.thermalPaused && !status?.vibrationPaused);
+          byId("c2-retry").hidden = !showRetry;
+          byId("c2-retry").disabled = !canControl || !showRetry;
 
           // Auto-detected Class 1 / Class 4 status & SD PIN controls (no manual mode toggle)
           const c4PwSet = Boolean(available && status?.c4pw);
@@ -10800,9 +10947,10 @@
 
           document.dispatchEvent(new CustomEvent("cubiio2-device-status", {
             detail: {
-              connected: bleOn && available,
-              ble: bleOn && available,
+              connected: transportConnected() && available,
+              ble: transportConnected() && available,
               usb: usbOn,
+              usbConnected: usbConnected(),
               ready: available
             }
           }));
@@ -11154,7 +11302,7 @@
 
         byId("c2-run-file").addEventListener("click", async () => {
           const st = info();
-          const isPausedJob = Boolean(st?.work && (st?.pause || st?.thermalPaused));
+          const isPausedJob = Boolean(st?.work && (st?.pause || st?.thermalPaused || st?.vibrationPaused));
           if (isPausedJob) {
             if (resumingProcess || busy || uploadRunning) return;
             resumingProcess = true;
@@ -11162,7 +11310,9 @@
             try {
               await flushProcessEdit();
               const latest = info();
-              const cmd = latest?.thermalPaused ? "TRESUME" : currentJobType === "bmp" ? "RRESUME" : "GRESUME";
+              const cmd = (latest?.thermalPaused && !latest?.vibrationPaused && !latest?.manualPaused)
+                ? "TRESUME"
+                : currentJobType === "bmp" ? "RRESUME" : "GRESUME";
               await send(cmd);
               await request("FAST").catch(() => {});
             } catch (_) {} finally {
@@ -11322,13 +11472,15 @@
 
         function canUploadProject() {
           const st = info();
-          return Boolean(bleReady() && fresh() && !busy && !uploadRunning && !st?.work);
+          return Boolean((usb.port || (bleReady() && fresh())) && !busy && !uploadRunning && !st?.work);
         }
 
         async function uploadProjectFile(blob, filename, onProgress) {
           if (!canUploadProject()) {
-            throw makeUiError(() => ui("請先透過 BLE 連線 Cubiio。"));
+            throw makeUiError(() => pair("請先透過 USB 或 BLE 連線 Cubiio。", "Connect Cubiio via USB or BLE first."));
           }
+          const useUsb = Boolean(usb.port);
+          const via = useUsb ? "USB" : "BLE";
           const rawBytes = new Uint8Array(await blob.arrayBuffer());
           let type, remoteName, preview = null;
           if (/\.bmp$/i.test(filename)) {
@@ -11357,18 +11509,29 @@
           }
           uploadRunning = true;
           uploadCancelled = false;
+          const reuseUsbLink = useUsb && usbConnected();
+          let usbLink = reuseUsbLink ? usb.link : null;
           try {
             const { bytes: uploadBytes, savedPct, format } = prepareUploadPayload(rawBytes, type);
             const tag = [format, savedPct > 0 ? `-${savedPct}%` : ""].filter(Boolean).join(" ");
-            setUploadActivity(remoteName, 0, uploadBytes.length, 0, tag, "BLE");
+            setUploadActivity(remoteName, 0, uploadBytes.length, 0, tag, via);
             renderDevice();
             const t0 = performance.now();
-            await transferFile(uploadBytes, remoteName, (done, total, rate) => {
-              setUploadActivity(remoteName, done, total, rate, tag, "BLE");
+            const handleProgress = (done, total, rate) => {
+              setUploadActivity(remoteName, done, total, rate, tag, via);
               if (typeof onProgress === "function") {
-                onProgress({ done, total, rate, percent: total ? (done / total) * 100 : 100, tag });
+                onProgress({ done, total, rate, percent: total ? (done / total) * 100 : 100, tag, via });
               }
-            });
+            };
+            if (useUsb) {
+              if (!usbLink) {
+                usbLink = new UsbSerialLink(usb.port);
+                await usbLink.open();
+              }
+              await transferFileViaUsb(usbLink, uploadBytes, remoteName, handleProgress);
+            } else {
+              await transferFile(uploadBytes, remoteName, handleProgress);
+            }
             const sec = Math.max(0.1, (performance.now() - t0) / 1000);
             const avgKib = (uploadBytes.length / 1024 / sec).toFixed(2);
             if (preview) {
@@ -11376,17 +11539,45 @@
               sdPreviewCache.set(remoteName, preview);
               await saveLocalSdPreview(remoteName, uploadBytes.length, preview).catch(() => false);
             }
-            setMessage(() => ui("已儲存至 SD /CUBIIO/") + remoteName + ` (${avgKib} KiB/s` + (tag ? `, ${tag}` : "") + ")。");
+            if (usbLink && !reuseUsbLink) {
+              await usbLink.close().catch(() => {});
+              usbLink = null;
+            }
+            setMessage(() => (useUsb ? "USB " : "") + ui("已儲存至 SD /CUBIIO/") + remoteName + ` (${avgKib} KiB/s` + (tag ? `, ${tag}` : "") + ")。");
             uploadRunning = false;
             uploadActivity = null;
-            await request("STATUS").catch(() => {});
-            await listSd(remoteName).catch(() => {});
-            return { remoteName, bytes: uploadBytes.length, avgKib, tag };
+            if (transportConnected()) {
+              await request("STATUS").catch(() => {});
+              await listSd(remoteName).catch(() => {});
+            } else {
+              const idx = sdEntries.findIndex(e => e.name === remoteName);
+              if (idx >= 0) sdEntries[idx].size = uploadBytes.length;
+              else sdEntries.unshift({ name: remoteName, size: uploadBytes.length });
+              const select = byId("c2-sd-files");
+              if (select) {
+                select.replaceChildren(...sdEntries.map(entry => {
+                  const option = document.createElement("option");
+                  option.value = entry.name;
+                  setUiText(option, () => entry.name + " · " + entry.size.toLocaleString() + " bytes" + (sdPreviewCache.has(entry.name) ? ui(" · 本機預覽") : ""));
+                  return option;
+                }));
+                select.value = remoteName;
+              }
+              setUiText(byId("c2-sd-info"), () => ui("SD /CUBIIO · ") + sdEntries.length + ui(" 個可用檔案"));
+              activePreviewSource = "sd";
+              renderSdPreview();
+            }
+            return { remoteName, bytes: uploadBytes.length, avgKib, tag, via };
           } catch (error) {
-            await request("UP_ABORT", 4000).catch(() => {});
+            if (usbLink) {
+              await usbLink.request("UP_ABORT", 2000).catch(() => {});
+            } else if (ble.link?.connected) {
+              await request("UP_ABORT", 4000).catch(() => {});
+            }
             setMessage(() => errText(error), true);
             throw error;
           } finally {
+            if (usbLink && !reuseUsbLink) await usbLink.close().catch(() => {});
             uploadRunning = false;
             uploadActivity = null;
             renderDevice();
@@ -11406,23 +11597,24 @@
           return ok;
         }
 
-        // --- BLE Status Polling ---
+        // --- Live Status Polling (BLE or USB) ---
         setInterval(() => {
           renderDevice();
           if (busy || uploadRunning || ble.link?.reconnecting) return;
           const now = performance.now();
           const pollInterval = ble.info?.work ? 1500 : 2000;
-          if (ble.link?.connected && !ble.polling && now - ble.pollAt >= pollInterval) {
+          if (transportConnected() && !ble.polling && now - ble.pollAt >= pollInterval) {
             ble.pollAt = now;
-            const epoch = ble.epoch;
+            const bleEpoch = ble.epoch;
+            const usbEpoch = usb.epoch;
             ble.polling = true;
             const fullPoll = !ble.info?.work && (ble.pollCount % 4 === 0);
             ble.pollCount++;
             const cmd = fullPoll ? "STATUS" : "FAST";
             request(cmd, 6500).catch(() => {
-              if (epoch === ble.epoch) renderDevice();
+              if (bleEpoch === ble.epoch && usbEpoch === usb.epoch) renderDevice();
             }).finally(() => {
-              if (epoch === ble.epoch) ble.polling = false;
+              if (bleEpoch === ble.epoch && usbEpoch === usb.epoch) ble.polling = false;
             });
           }
         }, 1000);
@@ -13303,9 +13495,13 @@
           try {
             const res = await window.Cubiio2Device.uploadProjectFile(project.converted.blob, filename, info => {
               if (transferProgress) transferProgress.value = Math.min(100, Math.max(0, info.percent));
-              setUiText(transferLabel, () => `${ui("已傳送 ")}${Math.round(info.percent)}% · ${(info.rate / 1024).toFixed(2)} KiB/s${info.tag ? ` (${info.tag})` : ""}`);
+              const viaPrefix = info.via === "USB" ? "USB " : "";
+              setUiText(transferLabel, () => `${viaPrefix}${ui("已傳送 ")}${Math.round(info.percent)}% · ${(info.rate / 1024).toFixed(2)} KiB/s${info.tag ? ` (${info.tag})` : ""}`);
             });
-            setUiText($("project-export-status"), () => `${ui("已儲存至 SD /CUBIIO/")}${res.remoteName} (${res.avgKib} KiB/s${res.tag ? `, ${res.tag}` : ""})`);
+            const viaPrefix = res.via === "USB" ? "USB " : "";
+            setUiText($("project-export-status"), () => `${viaPrefix}${ui("已儲存至 SD /CUBIIO/")}${res.remoteName} (${res.avgKib} KiB/s${res.tag ? `, ${res.tag}` : ""})`);
+            const deviceNavBtn = document.querySelector('[data-route="device"]');
+            if (deviceNavBtn) deviceNavBtn.click();
           } catch (error) {
             setUiText($("project-export-status"), () => window.Cubiio2Device?.errorText?.(error) || window.Cubiio2Core.explainError(error) || error.message || String(error));
           } finally {
@@ -13566,7 +13762,7 @@
         function ensureBleIdle() {
           const conn = deviceStatus();
           if (!conn.ble || !conn.ready) {
-            throw new Error(text("請先透過 BLE 連線 Cubiio。", "Connect to Cubiio via BLE first."));
+            throw new Error(text("請先透過 BLE 或 USB 連線 Cubiio。", "Connect to Cubiio via BLE or USB first."));
           }
           const snap = window.Cubiio2Device?.snapshot?.();
           if (snap?.work) {
@@ -13990,7 +14186,7 @@
           <div class="maintenance-step engineering-step">
             <section class="engineering-group">
               <h3>${text("過溫保護門檻（LIMITS）", "Over-temperature limit (LIMITS)")}</h3>
-              <p>${text("適用所有加工。溫度高於門檻將自動關光暫停並閃爍藍燈，降溫至門檻以下 3°C 後可繼續（或自動解除）。重啟預設 50.0 °C。", "Applies to all jobs. Over-temperature pauses with laser off; resumes once cooled 3°C below limit. Resets to 50.0 °C on reboot.")}</p>
+              <p>${text("適用所有加工。溫度達到門檻（預設 50.0 °C）將立即原地暫停並關光，降溫至門檻以下 5°C（45.0 °C）即自動從暫停處接續加工。重啟預設 50.0 °C。", "Applies to all jobs. Reaching the limit (default 50.0 °C) pauses in place with laser off and auto-resumes once cooled 5°C below limit (45.0 °C). Resets to 50.0 °C on reboot.")}</p>
               <div class="engineering-grid">
                 <div>
                   <label for="c2-eng-temp-limit" class="field-label">${text("雷射溫度暫停門檻 / °C (45～60)", "Temperature pause limit / °C (45–60)")}</label>
