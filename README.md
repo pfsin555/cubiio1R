@@ -1,4 +1,4 @@
-https://pfsin555.github.io/cubiio_RE/
+https://pfsin555.github.io/cubiio1R/
 
 
 (1) GitHub Pages 與 PWA 安裝
