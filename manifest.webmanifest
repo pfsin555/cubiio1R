@@ -1,5 +1,5 @@
 {
-  "name": "Cubiio WebApp V1.6",
+  "name": "Cubiio",
   "short_name": "Cubiio",
   "description": "Cubiio laser engraver BLE control, 100×100 mm design canvas, live G-code/BMP export & USB firmware updater.",
   "start_url": "./",
@@ -28,5 +28,6 @@
       "type": "image/svg+xml",
       "purpose": "any"
     }
-  ]
+  ],
+  "id": "./"
 }

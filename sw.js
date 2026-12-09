@@ -1,47 +1,41 @@
-const CACHE_NAME = "cubiio-webapp-v1.6-pwa-1";
-const PRECACHE_URLS = [
-  "./",
-  "./index.html",
-  "./Cubiio_WebApp_V1.6.html",
-  "./manifest.webmanifest",
-  "./icon.svg",
-  "./icon-192.png",
-  "./icon-512.png"
-];
+const scope = new URL(self.registration.scope);
+const prefix = 'cubiio1-pwa:' + scope.href + ':';
+const cacheName = prefix + 'fddb24ccb890e2dcf15c52bcedc652dced2678366a7ac49153d3748b0b0ac52f';
+const shell = new URL('index.html', scope).href;
+const assets = ["index.html","manifest.webmanifest","icon-192.png","icon-512.png","icon.svg"].map(path => new URL(path, scope).href);
 
-self.addEventListener("install", event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(PRECACHE_URLS))
-      .then(() => self.skipWaiting())
-      .catch(() => self.skipWaiting())
-  );
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(cacheName)
+    .then(cache => cache.addAll(assets.map(url => new Request(url, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
-
-self.addEventListener("activate", event => {
-  event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))))
-      .then(() => self.clients.claim())
-  );
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys().then(names => Promise.all(
+    names.filter(name => name.startsWith(prefix) && name !== cacheName)
+      .map(name => caches.delete(name))
+  )).then(() => self.clients.claim()));
 });
-
-self.addEventListener("fetch", event => {
-  const req = event.request;
-  if (req.method !== "GET") return;
-  const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
-
-  // Network-first so GitHub Pages updates apply immediately, with offline cache fallback.
-  event.respondWith(
-    fetch(req)
-      .then(response => {
-        if (response && response.status === 200 && response.type === "basic") {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(req, copy)).catch(() => {});
-        }
-        return response;
-      })
-      .catch(() => caches.match(req).then(cached => cached || (req.mode === "navigate" ? caches.match("./index.html") : undefined)))
-  );
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== scope.origin) return;
+  const asset = url.origin + url.pathname;
+  const isShell = request.mode === 'navigate' && (asset === scope.href || asset === shell);
+  if (!isShell && !assets.includes(asset)) return;
+  const key = isShell ? shell : asset;
+  event.respondWith((async () => {
+    const cache = await caches.open(cacheName);
+    try {
+      const response = await fetch(request, { cache: 'no-store' });
+      if (response.ok && response.type === 'basic') {
+        event.waitUntil(cache.put(key, response.clone()).catch(() => {}));
+      }
+      return response;
+    } catch (error) {
+      const cached = await cache.match(key);
+      if (cached) return cached;
+      throw error;
+    }
+  })());
 });
